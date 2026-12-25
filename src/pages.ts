@@ -31,18 +31,19 @@ export const PAGES = {
     cardAlt: 'PiHive, with its chat dashboard',
   },
   '/projects/mandelbrot': {
-    title: 'Mandelbrot chip | Taisir Hassan',
+    title: 'Mandelbrot explorer on TinyTapeout | Taisir Hassan',
     description:
-      'A partner and I designed a chip that draws the Mandelbrot set. Explore it in your browser with the chip’s own arithmetic.',
+      'A partner and I designed a chip that draws the Mandelbrot set. Zoom in 262,144× in your browser using the same math as our 28-bit design.',
     card: 'mandelbrot',
-    cardAlt: 'The Mandelbrot set as the chip draws it',
+    cardAlt: 'A close-up of the Mandelbrot set with bright bands of colour tracing its edge',
   },
   '/projects/crypto': {
-    title: 'AES and SHA-256 chip | Taisir Hassan',
+    title: 'UW ASIC cryptography chip | Taisir Hassan',
     description:
-      'I lead a team of more than 30 students building a cryptography chip. Take its real layout apart one layer at a time.',
+      'I lead more than 30 students designing a cryptography chip at Waterloo. Scroll through the wiring in our layout down to the individual transistors.',
     card: 'crypto',
-    cardAlt: 'A patch of the chip’s layout in 3D, with coloured layers of wiring',
+    cardAlt:
+      'Wide gold power rails crossing layers of fine wires in a 3D view of the cryptography chip',
   },
 } as const;
 

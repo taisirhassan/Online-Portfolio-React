@@ -63,6 +63,8 @@ for (const [name, viewport] of Object.entries({
   'upright phone': { width: 390, height: 844 },
   'small phone': { width: 320, height: 568 },
   'phone on its side': { width: 844, height: 390 },
+  'short window': { width: 650, height: 700 },
+  'very small phone': { width: 320, height: 480 },
 })) {
   test.describe(`Crypto chip, ${name}`, () => {
     test.use({ viewport, contextOptions: { reducedMotion: 'reduce' } });
@@ -84,7 +86,9 @@ for (const [name, viewport] of Object.entries({
       const step = page.locator('#layer-metal-2');
       await expect(step).toBeInViewport({ ratio: 1 });
       const text = (await step.boundingBox())!;
-      const chip = (await page.getByRole('img', { name: /patch of the chip/ }).boundingBox())!;
+      // With the space around it, which covers what's behind too
+      const stage = page.getByRole('img', { name: /patch of the chip/ }).locator('..');
+      const chip = (await stage.boundingBox())!;
       const beside = text.x + text.width <= chip.x;
       expect(beside || text.y >= chip.y + chip.height).toBe(true);
     });
@@ -99,6 +103,11 @@ test('Crypto chip: resizing the window keeps up with the text', async ({ page })
   const before = await layers(page);
   await page.setViewportSize({ width: 1440, height: 600 });
   await expect.poll(() => layers(page)).not.toEqual(before);
+  // Scrolling works it out afresh, and has nothing to correct
+  const after = await layers(page);
+  await page.evaluate(() => window.scrollBy({ top: 1, behavior: 'instant' }));
+  await page.waitForTimeout(200);
+  expect(await layers(page)).toEqual(after);
 });
 
 const FRAME = WIDTH * HEIGHT * 3;
@@ -134,7 +143,7 @@ test('Mandelbrot chip: the port draws what the chip’s simulation drew', async 
     }),
   );
   expect(frames.length).toBe(19 * FRAME);
-  for (const zoom of [0, 3, 7, 11, 14, 18]) {
+  for (let zoom = 0; zoom < 19; zoom++) {
     const frame = frames.subarray(zoom * FRAME, (zoom + 1) * FRAME);
     expect(drawn({ ...homeView(25), zoom }).equals(frame), `zoom ${zoom}`).toBe(true);
   }
@@ -149,31 +158,62 @@ test('Mandelbrot chip: the page draws, zooms, moves and changes format', async (
   const press = (name: string) => explorer.getByRole('button', { name, exact: true }).click();
   /** Whether the finished picture is the one worked out here */
   const shows = async (view: View) => {
-    await expect(fact('Time on chip')).toHaveText(/^\d+\.\d s$/);
     const canvas = await page.evaluateHandle(() => document.querySelector('canvas')!);
-    expect((await pixels(canvas)).equals(drawn(view))).toBe(true);
+    const picture = drawn(view);
+    await expect
+      .poll(async () => (await pixels(canvas)).equals(picture), { timeout: 20_000 })
+      .toBe(true);
+    await expect(fact('Est. time')).toHaveText(/^\d+\.\d s$/);
   };
 
   let view = homeView(25);
   await shows(view);
-  await expect(fact('Time on chip')).toHaveText('1.3 s');
+  await expect(fact('Est. time')).toHaveText('1.3 s');
 
-  // A quarter of the way in from the top left
+  // A quarter of the way in from the top left, on the middle of a point
   const box = (await explorer.locator('canvas').boundingBox())!;
-  await page.mouse.click(box.x + box.width / 4, box.y + box.height / 4);
-  await expect(fact('Zoom')).toHaveText('2×');
-  await press('Move right');
+  const middle = (WIDTH / 4 + 0.5) / WIDTH;
+  await page.mouse.click(box.x + box.width * middle, box.y + box.height * middle);
+  await expect(fact('Scale')).toHaveText('2×');
+  await press('Pan right');
   view = move(move(view, -WIDTH / 4, -HEIGHT / 4, 1), 16, 0);
   await shows(view);
 
   // 24 bits can't tell points apart past 16,384×
   await press('32 bits');
-  await press('Back to the start');
-  for (let zoom = 0; zoom < 22; zoom++) await press('Zoom in');
-  await expect(fact('Zoom')).toHaveText('4,194,304×');
-  await expect(fact('Steps apart')).toHaveText('1');
+  await press('Reset view');
+  for (let zoom = 0; zoom < 22; zoom++) await press('Zoom in 2×');
+  await expect(fact('Scale')).toHaveText('4,194,304×');
+  await expect(fact('Gap (steps)')).toHaveText('1');
   await press('24 bits');
-  await expect(fact('Zoom')).toHaveText('16,384×');
-  await expect(fact('Steps apart')).toHaveText('1');
+  await expect(fact('Scale')).toHaveText('16,384×');
+  await expect(fact('Gap (steps)')).toHaveText('1');
   await shows(withFormat({ ...homeView(29), zoom: 22 }, 21));
+});
+
+test('Mandelbrot chip: the longest numbers fit on a small phone', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto('/projects/mandelbrot');
+  await ready(page);
+  await page.getByRole('button', { name: '32 bits' }).click();
+  const values = page.locator('main header dd');
+  const zoomIn = page.getByRole('button', { name: 'Zoom in 2×', exact: true });
+  for (let zoom = 0; zoom <= 22; zoom++) {
+    if (zoom) await zoomIn.click();
+    const spare = await values.evaluateAll((all) =>
+      all.map((value) => value.clientWidth - value.scrollWidth),
+    );
+    expect(Math.min(...spare), `zoom ${zoom}`).toBeGreaterThanOrEqual(0);
+  }
+});
+
+test.describe('Mandelbrot chip, without its worker', () => {
+  test.use({ expected: /Failed to load resource/ });
+  test('says so and keeps the still', async ({ page }) => {
+    await page.route('**/worker-*.js', (route) => route.abort());
+    await page.goto('/projects/mandelbrot');
+    await expect(page.getByText('The explorer couldn’t start')).toBeVisible();
+    await expect(page.getByRole('img', { name: /Mandelbrot set/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: '32 bits' })).toHaveCount(0);
+  });
 });

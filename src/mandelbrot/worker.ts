@@ -13,32 +13,48 @@ export interface Progress {
 const TURN = 40;
 
 const picture = new Uint8Array(WIDTH * HEIGHT);
-let latest: View | null = null;
+let wanted: View | null = null;
+let drawing = false;
 
 const pause = () => new Promise((resolve) => setTimeout(resolve));
 
-/** Coarse to fine over whatever was there, as the chip does it. A newer view takes over */
+/** Coarse to fine over whatever was there, as the chip does it. Stops when a newer view comes in, but
+    like the chip, not before the first pass is complete, so there's always something to see */
 const draw = async (view: View) => {
-  latest = view;
   let clocks = 0;
+  let turn = performance.now();
   const report = (done: boolean) =>
     // oxlint-disable-next-line unicorn/require-post-message-target-origin -- a worker has only its page
     self.postMessage({ view, picture, clocks, done } satisfies Progress);
   for (const size of PASSES) {
-    let turn = performance.now();
     for (let row = 0; row < HEIGHT; row += size) {
       clocks += drawRow(picture, view, size, row);
       if (performance.now() - turn < TURN) continue;
       report(false);
       // oxlint-disable-next-line no-await-in-loop -- lets a newer view in
       await pause();
-      if (latest !== view) return;
+      if (wanted !== view && size !== PASSES[0]) return;
       turn = performance.now();
     }
-    report(size === 1);
+    if (size === PASSES[0]) report(false);
   }
+  report(true);
+};
+
+/** Draws whatever is wanted by then, until nothing newer has come in */
+const run = async (view: View) => {
+  drawing = true;
+  let next: View | null = view;
+  while (next) {
+    const current: View = next;
+    // oxlint-disable-next-line no-await-in-loop -- one picture at a time
+    await draw(current);
+    next = wanted === current ? null : wanted;
+  }
+  drawing = false;
 };
 
 self.addEventListener('message', (event: MessageEvent<View>) => {
-  void draw(event.data);
+  wanted = event.data;
+  if (!drawing) void run(wanted);
 });

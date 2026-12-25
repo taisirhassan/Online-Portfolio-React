@@ -22,43 +22,43 @@ const steps: Step[] = [
     id: 'layer-power',
     level: 5,
     colour: '#ffb52e',
-    title: 'Metal 4: power',
-    text: 'The two wide bars bring power and ground down from the top. Another pair arrives every 38.87 µm across the chip. A few long signals use this layer too.',
+    title: 'Metal 4 · Power rails',
+    text: 'Power and ground bars run in pairs every 38.87 µm. This layer also has 19 mm of vertical wire.',
   },
   {
     id: 'layer-metal-3',
     level: 4,
     colour: '#21c7b5',
-    title: 'Metal 3: the long way round',
-    text: 'Signals that have to cross the chip run left to right up here, 70 mm of wire in total.',
+    title: 'Metal 3 · Long runs',
+    text: 'The teal wires connect distant cells. They run left to right for a total of 70 mm.',
   },
   {
     id: 'layer-metal-2',
     level: 3,
     colour: '#ff5fa2',
-    title: 'Metal 2: up and down',
-    text: 'Each metal layer runs across the one below, so wires can cross without touching. This one has 129 mm of wire.',
+    title: 'Metal 2 · Crossing wires',
+    text: 'The pink wires run vertically for 129 mm in total. They cross above the blue wires without touching.',
   },
   {
     id: 'layer-metal-1',
     level: 2,
     colour: '#2f7bff',
-    title: 'Metal 1: between neighbours',
-    text: 'The busiest layer has 182 mm of wire. It joins nearby cells and carries power along each row of them.',
+    title: 'Metal 1 · Nearby cells',
+    text: 'The busiest layer has 182 mm of horizontal wire. It joins nearby cells and powers each row.',
   },
   {
     id: 'layer-local',
     level: 1,
     colour: '#7d5bd6',
-    title: 'Local interconnect: inside a cell',
-    text: 'These short strips join a few transistors into one logic cell, such as a gate or a bit of storage.',
+    title: 'Local interconnect',
+    text: 'Short purple strips join transistors inside a cell. The blue wires above connect the cells.',
   },
   {
     id: 'layer-transistors',
     level: 0,
     colour: '#d8453b',
-    title: 'Transistors',
-    text: 'A transistor forms wherever a red strip crosses green. The strips are 0.15 µm wide. This patch has about 1,100 transistors and the chip has about 126,000.',
+    title: 'Transistor gates',
+    text: 'Where red polysilicon crosses green diffusion, a transistor forms. Its gate is 0.15 µm long.',
   },
 ];
 const ids = steps.map((step) => step.id);
@@ -72,10 +72,10 @@ const ChipLayers = () => {
 
   return (
     <div className="gap-x-10 lg:gap-x-16 side:grid side:grid-cols-[minmax(0,1fr)_minmax(0,1.9fr)]">
-      <div className="sticky top-15 z-10 -mx-(--gutter) self-start bg-paper px-(--gutter) pt-[17%] pb-4 side:order-last side:mx-0 side:px-0 side:pt-[max(min(17%,16dvh),calc(50dvh-24vw))]">
+      <div className="sticky top-15 z-10 -mx-(--gutter) self-start bg-paper px-(--gutter) pt-[min(17%,12dvh)] pb-4 side:order-last side:mx-0 side:px-0 side:pt-[max(min(17%,16dvh),calc(50dvh-24vw))]">
         <div
           role="img"
-          aria-label="A patch of the chip’s layout in 3D, with its layers of wiring stacked above the transistors"
+          aria-label="A 3D view of a patch of the chip. As you scroll, each layer of wiring lifts away to reveal the transistors underneath."
           className="relative mx-auto w-full max-w-[min(100%,56dvh)] side:max-w-[96dvh]"
           style={{ aspectRatio: `${WIDTH} / ${HEIGHT}` }}
         >
@@ -114,7 +114,7 @@ const ChipLayers = () => {
               id={step.id}
               className={cn(
                 // A link to a step puts it below the chip, or level with the middle of it
-                'scroll-mt-[calc(58dvh-72px)] transition-opacity duration-500 side:scroll-mt-[25dvh]',
+                'scroll-mt-[calc(min(17vw,12dvh)+min(67vw,38dvh)+1.5rem)] transition-opacity duration-500 side:scroll-mt-[25dvh]',
                 active !== null && active !== step.id && 'opacity-65',
               )}
             >

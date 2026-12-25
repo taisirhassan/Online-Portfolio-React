@@ -19,6 +19,12 @@ for (const [path, { title, description, card }] of Object.entries(PAGES)) {
 
     test('keeps the prerendered page when the app takes over', async ({ page }) => {
       await page.addInitScript(() => {
+        // A crossfade would swallow clicks while it runs
+        const start = document.startViewTransition.bind(document);
+        document.startViewTransition = (update) => {
+          document.documentElement.dataset.faded = 'yes';
+          return start(update);
+        };
         new MutationObserver((_, observer) => {
           const header = document.querySelector('header');
           if (!header) return;
@@ -30,6 +36,15 @@ for (const [path, { title, description, card }] of Object.entries(PAGES)) {
       await ready(page);
       await expect(page.locator('header').first()).toHaveAttribute('data-original', 'yes');
       await expect(page).toHaveTitle(title);
+      await expect(page.locator('html')).not.toHaveAttribute('data-faded');
+
+      // Going to another page does fade
+      const away =
+        path === '/'
+          ? page.locator('footer').getByRole('link', { name: 'Now' })
+          : page.locator('header').getByRole('link', { name: 'Taisir Hassan' });
+      await away.click();
+      await expect(page.locator('html')).toHaveAttribute('data-faded', 'yes');
     });
 
     for (const colorScheme of ['light', 'dark'] as const) {

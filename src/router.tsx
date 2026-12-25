@@ -14,8 +14,9 @@ export const createAppRouter = (history?: RouterHistory) =>
     scrollRestorationBehavior: 'instant',
     defaultPreload: 'intent',
     defaultErrorComponent: CrashScreen,
-    // Crossfade between pages with the browser's View Transitions API
-    defaultViewTransition: true,
+    // Crossfade between pages with the browser's View Transitions API. The first page has nothing to
+    // fade from, and a fade would swallow any clicks while it runs
+    defaultViewTransition: { types: ({ fromLocation }) => (fromLocation ? [] : false) },
   });
 
 declare module '@tanstack/react-router' {

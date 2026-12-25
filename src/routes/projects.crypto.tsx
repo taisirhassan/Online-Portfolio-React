@@ -17,7 +17,7 @@ const Die = () => (
     <div className="relative">
       <img
         src="/media/crypto-die.webp"
-        alt="The whole chip from above: rows of cells under a dense mesh of wiring, with pairs of power bars at even steps"
+        alt="Pairs of wide metal bars cross rows of tightly packed cells. A white rectangle marks a small area near the centre."
         width={1365}
         height={451}
         className="w-full rounded-lg"
@@ -29,7 +29,8 @@ const Die = () => (
       />
     </div>
     <figcaption className="mt-3 text-[0.95rem] text-soft">
-      The whole layout, 683 by 226 µm. The white box marks the patch below.
+      The layout measures 683&nbsp;×&nbsp;226&nbsp;µm. The white box marks the
+      46&nbsp;×&nbsp;32&nbsp;µm area you’ll see below, about 1% of the chip.
     </figcaption>
   </figure>
 );
@@ -37,39 +38,58 @@ const Die = () => (
 const CryptoPage = () => (
   <CaseStudy
     path="/projects/crypto"
-    lead="I lead a team of more than 30 students building a cryptography chip. Here’s a piece of its real layout, taken apart one layer at a time."
+    lead="At UW ASIC, I lead more than 30 University of Waterloo students designing a cryptography chip. Scroll down to lift off each layer of wiring and see the transistors underneath."
     figure={<Die />}
   >
     <ChipLayers />
 
-    <Part title="What’s on it">
+    <Part title="Counting the cells">
       <p>
-        The layout has about 8,100 working cells. The rest of the space holds filler and small
-        capacitors that steady the power.
+        The patch above contains about 1,100 transistors. Across the full layout we count about
+        126,000, excluding the ones used as capacitors.
+      </p>
+      <p>
+        We group transistors into small circuits called cells. A multiplexer picks which signal to
+        pass along. A flip-flop remembers one bit. Buffers strengthen signals, while delay cells
+        slow them down so they don’t arrive too early.
       </p>
       <Bars
-        caption="Cells in the published layout, by what they do"
+        caption="About 8,100 logic cells, grouped by function"
         rows={[
-          { label: 'Choose between signals', value: 1657 },
-          { label: 'Store one bit', value: 1597, highlight: true },
-          { label: 'Delay a signal', value: 800 },
-          { label: 'Strengthen a signal', value: 607 },
-          { label: 'Other logic', value: 3439 },
+          { label: 'Multiplexers', value: 1657 },
+          { label: 'Flip-flops', value: 1597, highlight: true },
+          { label: 'Delay cells', value: 800 },
+          { label: 'Buffers', value: 607 },
+          { label: 'Other logic cells', value: 3439 },
         ]}
       />
-    </Part>
-
-    <Part title="Encrypting a block">
       <p>
-        A processor sends the chip three addresses in flash memory: where the key is, where the text
-        is and where to put the result. The chip does the rest by itself.
+        Filler cells and small capacitors occupy the remaining space. The capacitors help keep the
+        supply voltage steady.
       </p>
     </Part>
 
-    <Part title="What’s left">
+    <Part title="An encryption request">
       <p>
-        This is the version in our public repository. It encrypts with AES-256. SHA-256 and
-        decryption aren’t connected yet.
+        To encrypt a block of text, a processor tells our chip where to find it. The command travels
+        over a serial link called SPI and includes three addresses in flash memory. Two point to the
+        text and the key. The third tells the chip where to write the result.
+      </p>
+      <p>
+        The chip reads the text and key from flash, encrypts the block with AES-256 and writes it
+        back to flash. It then signals the processor that the job is done.
+      </p>
+    </Part>
+
+    <Part title="The design so far">
+      <p>
+        Our goal is to encrypt and decrypt data with AES-256 and compute hashes with SHA-256. The
+        version in our public repository, shown here, only encrypts. We haven’t connected the
+        SHA-256 block yet.
+      </p>
+      <p>
+        We use open-source tools to lay out the design for SkyWater’s 130&nbsp;nm process. We
+        haven’t fabricated the chip yet.
       </p>
     </Part>
   </CaseStudy>

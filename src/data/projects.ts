@@ -59,7 +59,7 @@ export const PROJECTS: Project[] = [
     id: 'mandelbrot',
     title: 'Mandelbrot Explorer on TinyTapeout',
     blurb:
-      'For Waterloo’s ECE 298A, a partner and I designed a chip that draws the Mandelbrot set on a VGA display. It zooms to 262,144× in simulation and keeps the screen refreshing as the details fill in.',
+      'For Waterloo’s ECE 298A, a partner and I designed a chip that draws the Mandelbrot set on a VGA display. In simulation, zooming in 262,144× reveals a tiny copy of the whole set.',
     stack: ['SystemVerilog', 'Verilator', 'cocotb', 'C++', 'MicroPython'],
     tracks: ['hardware'],
     repo: 'https://github.com/e-im/ece298a',
@@ -70,7 +70,7 @@ export const PROJECTS: Project[] = [
     id: 'crypto',
     title: 'SHA-256 and AES-256 ASIC',
     blurb:
-      'I lead a team of more than 30 students building a cryptography chip. It hashes data with SHA-256 and uses AES-256 for encryption and decryption. We use open-source tools to turn our SystemVerilog design into a physical layout for fabrication.',
+      'At UW ASIC, I lead a team of more than 30 students building a cryptography chip. Our public design encrypts data with AES-256. We’re working toward AES-256 decryption and SHA-256 hashing.',
     stack: ['SystemVerilog', 'OpenLane', 'Yosys', 'OpenROAD', 'cocotb'],
     tracks: ['hardware'],
     repo: 'https://github.com/UW-ASIC/Crypto-Digital-Top',
