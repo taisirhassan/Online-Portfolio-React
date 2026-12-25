@@ -66,17 +66,17 @@ const levels = steps.map((step) => step.level).toReversed();
 
 /** A patch of the chip that comes apart from the top as you scroll through what each layer does */
 const ChipLayers = () => {
-  // A step counts once its text is well into view. On phones the chip covers the top half
-  const active = useActiveSection(ids, { line: 0.72 });
+  // A step counts once its text is well into view. On upright phones the chip covers the top half
+  const active = useActiveSection(ids, { line: 0.8 });
   const level = steps.find((step) => step.id === active)?.level ?? null;
 
   return (
-    <div className="gap-x-16 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.9fr)]">
-      <div className="sticky top-15 z-10 -mx-(--gutter) self-start bg-paper px-(--gutter) pt-[17%] pb-4 lg:order-last lg:mx-0 lg:px-0 lg:pt-[max(17%,calc(50dvh-24vw))]">
+    <div className="gap-x-10 lg:gap-x-16 side:grid side:grid-cols-[minmax(0,1fr)_minmax(0,1.9fr)]">
+      <div className="sticky top-15 z-10 -mx-(--gutter) self-start bg-paper px-(--gutter) pt-[17%] pb-4 side:order-last side:mx-0 side:px-0 side:pt-[max(min(17%,16dvh),calc(50dvh-24vw))]">
         <div
           role="img"
           aria-label="A patch of the chip’s layout in 3D, with its layers of wiring stacked above the transistors"
-          className="relative mx-auto w-full max-w-[min(100%,56dvh)] lg:max-w-[96dvh]"
+          className="relative mx-auto w-full max-w-[min(100%,56dvh)] side:max-w-[96dvh]"
           style={{ aspectRatio: `${WIDTH} / ${HEIGHT}` }}
         >
           {levels.map((at) => {
@@ -87,7 +87,7 @@ const ChipLayers = () => {
                 key={at}
                 src={`/media/crypto-layer-${at}.webp`}
                 srcSet={`/media/crypto-layer-${at}-800.webp 800w, /media/crypto-layer-${at}.webp 1600w`}
-                sizes="(min-width: 1024px) 60vw, 56dvh"
+                sizes="auto, (min-width: 64rem) min(49vw, 708px, 96dvh), min(92vw, 56dvh)"
                 alt=""
                 width={WIDTH}
                 height={HEIGHT}
@@ -108,12 +108,13 @@ const ChipLayers = () => {
         {steps.map((step) => (
           <li
             key={step.id}
-            className="flex min-h-[46dvh] flex-col justify-center lg:min-h-[78dvh] lg:last:min-h-[60dvh]"
+            className="flex min-h-[46dvh] flex-col justify-center side:min-h-[78dvh] side:last:min-h-[60dvh]"
           >
             <div
               id={step.id}
               className={cn(
-                'transition-opacity duration-500',
+                // A link to a step puts it below the chip, or level with the middle of it
+                'scroll-mt-[calc(58dvh-72px)] transition-opacity duration-500 side:scroll-mt-[25dvh]',
                 active !== null && active !== step.id && 'opacity-65',
               )}
             >

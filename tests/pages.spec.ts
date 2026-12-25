@@ -70,15 +70,15 @@ test.describe('an unknown address', () => {
   test.use({ expected: /status of 404/ });
   test('gets the not-found page, with a real 404', async ({ page }) => {
     // The first is a folder of pages
-    for (const address of ['/projects', '/now/wrong', '/projects/nothing-here']) {
+    for (const address of ['/projects', '/now/wrong', '/projects/pihive/extra', '/projects/no']) {
       const response = await page.goto(address);
       expect(response?.status()).toBe(404);
       await ready(page);
       await expect(page).toHaveURL(address);
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+        'There’s nothing at this address.',
+      );
     }
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-      'There’s nothing at this address.',
-    );
     await page.getByRole('link', { name: 'Go to the homepage' }).click();
     await expect(page).toHaveTitle(PAGES['/'].title);
     // Nothing of the old page is left behind for search engines

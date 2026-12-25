@@ -19,6 +19,9 @@
   color-scheme: dark;
 }
 
+/* Wide enough for two columns, or too short to stack them */
+@custom-variant side (@media (min-width: 64rem) or (orientation: landscape));
+
 @theme inline {
   --color-paper: var(--paper);
   --color-raised: var(--raised);

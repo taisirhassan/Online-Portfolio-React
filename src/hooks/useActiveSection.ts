@@ -36,10 +36,14 @@ export const useActiveSection = (
     update();
     window.addEventListener('scroll', update, { passive: true });
     window.addEventListener('resize', update);
+    // Heights in dvh settle a frame after the resize event
+    const observer = new ResizeObserver(update);
+    observer.observe(document.body);
     return () => {
       cancelAnimationFrame(frame);
       window.removeEventListener('scroll', update);
       window.removeEventListener('resize', update);
+      observer.disconnect();
     };
   }, [ids, line, enabled]);
 
