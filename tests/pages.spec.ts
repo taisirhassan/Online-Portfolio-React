@@ -70,11 +70,12 @@ test.describe('an unknown address', () => {
   test.use({ expected: /status of 404/ });
   test('gets the not-found page, with a real 404', async ({ page }) => {
     // The first is a folder of pages
-    for (const address of ['/projects', '/projects/nothing-here']) {
+    for (const address of ['/projects', '/now/wrong', '/projects/nothing-here']) {
       const response = await page.goto(address);
       expect(response?.status()).toBe(404);
+      await ready(page);
+      await expect(page).toHaveURL(address);
     }
-    await ready(page);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(
       'There’s nothing at this address.',
     );

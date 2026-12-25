@@ -27,9 +27,9 @@ const app = (
 if (page) {
   await router.load();
   // The router is less strict than the host about capitals and slashes. If it knows the page after
-  // all, go to its proper address. Only the root route matches an address nothing has
-  const known = page === '/404' && router.state.matches.at(1);
-  if (known) {
+  // all, go to its proper address. An address with too much on the end matches too, but fails
+  const known = router.state.matches.at(1);
+  if (page === '/404' && known?.status === 'success') {
     const { search, hash } = window.location;
     window.location.replace(known.fullPath + search + hash);
   } else {
