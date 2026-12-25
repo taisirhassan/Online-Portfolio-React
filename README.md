@@ -1,42 +1,85 @@
-# Taisir Hassan's Portfolio
+# Taisir Hassan’s portfolio
 
-Personal site: [taisirhassan.netlify.app](https://taisirhassan.netlify.app)
+I study computer engineering at the University of Waterloo. [My portfolio](https://taisirhassan.netlify.app) is where I show what I’ve built at school and on co-op.
 
-Every job gets an object, modelled in Blender: a robotaxi for Tesla, a satellite for Telesat, a vault for BitGo. The stills are Cycles renders; the work section swaps in the same model live, so you can turn it and set off its animation. On phones each model waits for a tap.
+<a href="https://taisirhassan.netlify.app"><img src="docs/readme/home.webp" width="900" alt="Hovering opens the doors of a gold Tesla and the door of BitGo’s blue vault. Dragging turns the llaccel chip." /></a>
 
-llaccel and PiHive have their own pages, with interactive figures built from a logged hardware simulation and the cluster's real failover rules.
+<details>
+<summary>Home page in dark mode</summary>
 
-## Stack
+<img src="docs/readme/home-dark.png" width="900" alt="Six models on a charcoal background, from a gold robotaxi on the left to a chip on the right, with links to my software and hardware resumes above." />
 
-- React 19 with React Compiler (the native port, via oxc-transform-react), TypeScript 7
-- Vite+ (Vite 8 / Rolldown, Oxlint with type-aware rules, Oxfmt) behind the `vp` CLI
-- TanStack Router (file-based routes)
-- Tailwind CSS 4 and tailwind-variants
-- three.js through @react-three/fiber and drei
-- Blender 5.2, scripted in Python, for every 3D asset
-- Node 26 and pnpm 12 (no Corepack), deployed on Netlify
+</details>
 
-## Scripts
+## From a still image to a live model
 
-```bash
-pnpm install
-pnpm dev          # http://localhost:3000
-pnpm build        # typecheck, build, and write each page's HTML into build/
-pnpm preview      # serves build/ with the same Content-Security-Policy as Netlify
-pnpm check        # format, lint, types, unused code, CSP hash, React Compiler coverage
-pnpm test         # browser tests against build/ (first time: pnpm exec playwright install chromium)
-pnpm format
-pnpm models       # rebuild the 3D models and stills with Blender (pnpm models car for just one)
-pnpm assets       # rebuild the icons and link-preview image
+Each job has a 3D object. Hover over the Tesla to open its doors, then drag to turn the car. On a phone, tap **Open the doors** under Tesla in the Experience section.
+
+The car starts out as a WebP image. [Python scripts in Blender](scripts/blender/build.py) render the still and export the same model as a GLB file. The [three.js viewer](src/components/work/ModelViewer.tsx) loads on demand and matches Blender’s camera and lighting so the car stays put during the swap.
+
+## Inside the projects
+
+<p>
+  <a href="https://taisirhassan.netlify.app/projects/crypto"><img src="docs/readme/crypto.webp" width="48%" alt="Scrolling lifts the coloured wiring layers off a patch of the chip, exposing the red and green transistor patterns underneath." /></a>
+  <a href="https://taisirhassan.netlify.app/projects/mandelbrot"><img src="docs/readme/mandelbrot.png" width="48%" alt="The Mandelbrot explorer at 512× with 28-bit coordinates, showing a blue spiral against yellow and red bands." /></a>
+</p>
+
+- At UW ASIC, our team of more than 30 students is designing a [cryptography chip](https://taisirhassan.netlify.app/projects/crypto). Scroll to peel back the wiring one layer at a time. Each image comes from our chip’s layout file (GDS).
+- Zoom into the [Mandelbrot set](https://taisirhassan.netlify.app/projects/mandelbrot). A [Web Worker](src/mandelbrot/worker.ts) repeats the fixed-point arithmetic of a chip I designed with a partner. A [test](tests/projects.spec.ts) checks all 19 frames from the chip simulation against the browser math, pixel for pixel.
+- The [llaccel timeline](https://taisirhassan.netlify.app/projects/llaccel) replays [logs from two hardware simulations](src/data/llaccel.ts) in Verilator. Watch how much sooner the chip finishes a token when it loads data while computing.
+- Four of us built [PiHive](https://taisirhassan.netlify.app/projects/pihive) with eight Raspberry Pis. Unplug one in the [demo](src/components/projects/Failover.tsx) and the cluster’s failover rules determine which boards keep working.
+
+## How the site works
+
+I use React and TypeScript with TanStack Router and Tailwind CSS. Every page has its own HTML and link preview metadata before JavaScript runs. [React hydrates that HTML](src/main.tsx), attaching the controls to the page you’re already reading.
+
+```mermaid
+flowchart TD
+    B["scripts/models.ts<br/>Blender + Python"] --> M["Committed stills and GLBs"]
+    G["GDS and simulation data"] --> P["Project media"]
+    M --> V["Vite+ builds the app"]
+    P --> V
+    C["GitHub Actions<br/>pnpm check"] -.-> V
+    V --> R["scripts/prerender.ts"]
+    S["src/pages.ts"] --> R
+    R --> O["build/<br/>HTML per page<br/>404.html + sitemap.xml"]
+    O --> T["GitHub Actions<br/>Playwright tests"]
+    O --> N["Netlify serves build/<br/>with a strict CSP"]
+    N --> H["React hydrates HTML<br/>3D loads on demand"]
 ```
 
-## Where things are
+[GitHub Actions](.github/workflows/ci.yml) runs on pull requests and pushes to `master`. Playwright tests the production build under [Netlify’s Content-Security-Policy](netlify.toml). Every page gets layout checks and an axe accessibility scan in both themes at desktop and phone sizes.
 
-- `src/data/`: the roles, projects and skills shown on the page
-- `src/routes/projects.*.tsx`: the project pages, on the shared layout in `src/components/case-study/`. A new one also needs an entry in `src/pages.ts`, which gives it a prerendered page, a link preview and a place in the sitemap
-- `src/data/llaccel.ts`: when each of llaccel's engines was busy while writing one token, logged from its RTL simulation
-- `scripts/prerender.ts`: writes every page to its own HTML file after the build. `src/main.tsx` then hydrates it
-- `tests/`: Playwright. `pages.spec.ts` runs on every page in `src/pages.ts`; GitHub Actions runs the lot on each push
-- `scripts/blender/`: the models. `build.py` poses, lights, renders and exports them; `kit.py` has the shared materials and mesh helpers
-- `public/media/`: project pictures. PiHive's is its real dashboard replaying the log from the hackathon, the crypto chip's is its GDS layout animated in Blender (`scripts/blender/layout.py` renders the frames, `layout_encode.py` makes the video), and the Mandelbrot strip is 19 simulated frames
-- `public/renders/`, `public/models/`: what `pnpm models` writes. Committed, so building the site doesn't need Blender
+## Run it locally
+
+Use Node.js 26 and pnpm 12.30.1 or newer. The repo includes the rendered assets, so you don’t need Blender to run the site.
+
+```sh
+pnpm install
+pnpm dev       # http://localhost:3000
+```
+
+Install Chromium once with `pnpm exec playwright install chromium` before running the browser tests.
+
+```sh
+pnpm check     # formatting, lint, types, unused code, CSP and React Compiler checks
+pnpm build     # write the production site to build/
+pnpm test      # starts its own preview on port 4175
+```
+
+Use `pnpm preview` to browse the build and `pnpm format` to reformat the source.
+
+## Adding a project page
+
+Edit the experience and project listings in [src/data/](src/data/). For a project with its own page, follow [PiHive](src/routes/projects.pihive.tsx) as an example.
+
+1. With the dev server running, create `src/routes/projects.<slug>.tsx` using the [shared layout](src/components/case-study/CaseStudy.tsx).
+2. Register `/projects/<slug>` and its preview metadata in [src/pages.ts](src/pages.ts).
+3. Set the project’s `page` to the same path in [src/data/projects.ts](src/data/projects.ts).
+4. Add a preview to `projectCards` in [scripts/brand-assets.ts](scripts/brand-assets.ts). Run `pnpm assets` and include the new image from [public/cards/](public/cards/).
+
+## Rebuilding the artwork
+
+- `pnpm assets` draws the preview cards and icons, plus the four Mandelbrot passes.
+- `pnpm models` rebuilds [stills](public/renders/) and [GLBs](public/models/). Use `pnpm models car` for just the sedan. [The script](scripts/models.ts) expects Blender on a Mac with a Metal GPU.
+- For the [crypto images and video](public/media/), the `scripts/blender/layout*.py` scripts need [the chip repository’s GDS file](https://uw-asic.github.io/Crypto-Digital-Top/tinytapeout.gds). See the commands in [layout_layers.py](scripts/blender/layout_layers.py) for the scroll animation and [layout.py](scripts/blender/layout.py) for the video.
