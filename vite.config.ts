@@ -1,15 +1,37 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 
 import tailwindcss from '@tailwindcss/vite';
 import { tanstackRouter } from '@tanstack/router-plugin/vite';
 import react from '@vitejs/plugin-react';
-import { defineConfig, lazyPlugins } from 'vite-plus';
+import { defineConfig, lazyPlugins, type Plugin } from 'vite-plus';
 
 // `vp preview` serves the production Content-Security-Policy from netlify.toml, so a policy
 // that blocks something shows up locally before it ships
 const csp = readFileSync(new URL('./netlify.toml', import.meta.url), 'utf8').match(
   /^Content-Security-Policy = "(.+)"$/m,
 )?.[1];
+
+const build = new URL('./build/', import.meta.url);
+
+/** Makes `vp preview` answer addresses without a page the way Netlify does */
+const notFoundPage: Plugin = {
+  name: 'not-found-page',
+  configurePreviewServer: (server) => () => {
+    server.middlewares.use((req, res, next) => {
+      // By now `url` points at the homepage for anything Vite doesn't know
+      const { pathname } = new URL(req.originalUrl ?? '/', 'http://localhost');
+      const path = pathname.replace(/\/$/, '');
+      if (!path || ['', '.html'].some((end) => existsSync(new URL(`.${path}${end}`, build)))) {
+        next();
+        return;
+      }
+      res.statusCode = 404;
+      res.setHeader('Content-Type', 'text/html');
+      if (csp) res.setHeader('Content-Security-Policy', csp);
+      res.end(readFileSync(new URL('404.html', build)));
+    });
+  },
+};
 
 export default defineConfig({
   fmt: {
@@ -113,6 +135,7 @@ export default defineConfig({
     // the Rules of React without reporting them; oxlint's rules-of-hooks catches the common case
     react({ compiler: true }),
     tailwindcss(),
+    notFoundPage,
   ]),
   server: {
     port: 3000,

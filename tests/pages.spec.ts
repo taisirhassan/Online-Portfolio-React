@@ -1,4 +1,4 @@
-import AxeBuilder from '@axe-core/playwright';
+import { AxeBuilder } from '@axe-core/playwright';
 
 import { SITE_URL } from '../src/constants.ts';
 import { PAGES } from '../src/pages.ts';
@@ -10,10 +10,11 @@ for (const [path, { title, description, card }] of Object.entries(PAGES)) {
       const html = await (await request.get(path)).text();
       expect(html).toContain(`<title>${title}</title>`);
       expect(html).toContain(`<link rel="canonical" href="${SITE_URL}${path}"/>`);
-      expect(html).toContain(`<meta name="description" content="${description}">`);
-      expect(html).toContain(`<meta property="og:image" content="${SITE_URL}/cards/${card}.png">`);
+      expect(html).toContain(`<meta name="description" content="${description}"/>`);
+      expect(html).toContain(`<meta property="og:image" content="${SITE_URL}/cards/${card}.png"/>`);
       expect(html).toContain('<h1');
-      expect(await (await request.get(`/cards/${card}.png`)).body()).toHaveProperty('length');
+      const preview = await request.get(`/cards/${card}.png`);
+      expect(preview.headers()['content-type']).toBe('image/png');
     });
 
     test('keeps the prerendered page when the app takes over', async ({ page }) => {
@@ -26,8 +27,7 @@ for (const [path, { title, description, card }] of Object.entries(PAGES)) {
         }).observe(document, { childList: true, subtree: true });
       });
       await page.goto(path);
-      // The clock only starts once the app is running
-      if (path !== '/now') await ready(page);
+      await ready(page);
       await expect(page.locator('header').first()).toHaveAttribute('data-original', 'yes');
       await expect(page).toHaveTitle(title);
     });
@@ -66,13 +66,35 @@ for (const [path, { title, description, card }] of Object.entries(PAGES)) {
   });
 }
 
-test('an unknown address says so', async ({ page }) => {
-  await page.goto('/nothing-here');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-    'There’s nothing at this address.',
-  );
-  await page.getByRole('link', { name: 'Go to the homepage' }).click();
-  await expect(page).toHaveTitle(PAGES['/'].title);
+test.describe('an unknown address', () => {
+  test.use({ expected: /status of 404/ });
+  test('gets the not-found page, with a real 404', async ({ page }) => {
+    const response = await page.goto('/projects/nothing-here');
+    expect(response?.status()).toBe(404);
+    await ready(page);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+      'There’s nothing at this address.',
+    );
+    await page.getByRole('link', { name: 'Go to the homepage' }).click();
+    await expect(page).toHaveTitle(PAGES['/'].title);
+    // Nothing of the old page is left behind for search engines
+    await expect(page.locator('head meta[name=robots]')).toHaveCount(0);
+  });
+});
+
+test('other addresses of a page settle on its own', async ({ page }) => {
+  await page.goto('/projects/pihive.html?ref=resume#contact');
+  await ready(page);
+  await expect(page).toHaveURL('/projects/pihive?ref=resume#contact');
+  await page.locator('footer').getByRole('link', { name: 'Now' }).click();
+  await expect(page).toHaveTitle(PAGES['/now'].title);
+  for (const tag of [
+    'title',
+    'link[rel=canonical]',
+    'meta[name=description]',
+    'meta[property="og:url"]',
+  ])
+    await expect(page.locator(`head ${tag}`)).toHaveCount(1);
 });
 
 test.describe('without JavaScript', () => {

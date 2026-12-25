@@ -4,11 +4,18 @@ import { RouterProvider } from '@tanstack/react-router';
 import { StrictMode } from 'react';
 import { createRoot, hydrateRoot } from 'react-dom/client';
 
-import { PAGES } from './pages.ts';
 import { createAppRouter } from './router.tsx';
 
 const rootEl = document.getElementById('root');
 if (!rootEl) throw new Error('Root element #root not found');
+
+// The page scripts/prerender.ts put in this HTML. The dev server doesn't have any
+const { page } = rootEl.dataset;
+// Hosts also serve it at addresses like /now/ and /now.html
+if (page && page !== '/404' && page !== window.location.pathname) {
+  const { search, hash } = window.location;
+  window.history.replaceState(null, '', page + search + hash);
+}
 
 const router = createAppRouter();
 const app = (
@@ -17,12 +24,8 @@ const app = (
   </StrictMode>
 );
 
-// Which page scripts/prerender.ts already put in the HTML; not set by the dev server
-const { page } = rootEl.dataset;
-if (page) await router.load();
-
-const { pathname } = router.state.location;
-if (page === (Object.hasOwn(PAGES, pathname) ? pathname : '/404')) {
+if (page) {
+  await router.load();
   // Makes the router nest its Suspense boundaries the way it does when prerendering
   router.ssr = { manifest: undefined };
   hydrateRoot(rootEl, app);
@@ -33,6 +36,5 @@ if (page === (Object.hasOwn(PAGES, pathname) ? pathname : '/404')) {
     document.fonts.load("1em 'Host Grotesk Variable'").catch(() => []),
     new Promise((resolve) => setTimeout(resolve, 600)),
   ]);
-  rootEl.replaceChildren();
   createRoot(rootEl).render(app);
 }

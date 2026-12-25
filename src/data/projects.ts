@@ -1,4 +1,4 @@
-import type { PagePath } from '#/pages.ts';
+import type { PagePath } from '../pages.ts';
 
 export type Track = 'software' | 'hardware';
 

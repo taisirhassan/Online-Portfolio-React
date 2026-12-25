@@ -19,6 +19,36 @@ test('the model beside the roles follows along', async ({ page }) => {
   }
 });
 
+test('models survive the window being resized', async ({ page }) => {
+  await page.goto('/');
+  await ready(page);
+  const following = page.locator('#work .sticky canvas');
+  const own = page.locator('#microsoft canvas');
+  await page.locator('#microsoft h3').scrollIntoViewIfNeeded();
+  await expect(following).toHaveCount(1);
+  // The two layouts share one copy of the model, so they must never both be live
+  await page.setViewportSize({ width: 760, height: 900 });
+  await expect(following).toHaveCount(0);
+  await page.locator('#microsoft').getByRole('button').click();
+  await expect(own).toHaveCount(1);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(own).toHaveCount(0);
+  await expect(following).toHaveCount(1);
+});
+
+test('nothing animates by itself with reduced motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/#microsoft');
+  await ready(page);
+  const stage = page.locator('#work .sticky');
+  await expect(stage.getByRole('button', { name: 'Turn the model left' })).toBeVisible({
+    timeout: 25_000,
+  });
+  const before = await stage.locator('canvas').screenshot();
+  await page.waitForTimeout(1500);
+  expect((await stage.locator('canvas').screenshot()).equals(before)).toBe(true);
+});
+
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   test('models wait for a tap, one at a time', async ({ page }) => {
@@ -76,6 +106,7 @@ test('the theme button wins over the system, and is remembered', async ({ page }
   await page.getByRole('button', { name: 'Switch to dark theme' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await page.reload();
+  await ready(page);
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await page.getByRole('button', { name: 'Switch to light theme' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');

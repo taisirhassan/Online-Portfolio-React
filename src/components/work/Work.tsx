@@ -3,6 +3,7 @@ import { useState } from 'react';
 import Section from '#/components/Section.tsx';
 import { experiences, type CompanyId, type Experience } from '#/data/experiences.ts';
 import { useActiveSection } from '#/hooks/useActiveSection.ts';
+import { useMediaQuery } from '#/hooks/useMediaQuery.ts';
 
 import CompanyLogo from './CompanyLogo.tsx';
 import ModelStage from './ModelStage.tsx';
@@ -25,7 +26,7 @@ const Heading = ({ exp }: { exp: Experience }) => (
 );
 
 /** Stays beside the list and shows the object of the role being read */
-const FollowingStage = () => {
+const FollowingStage = ({ on }: { on: boolean }) => {
   const activeId = useActiveSection(mainIds);
   const index = Math.max(
     0,
@@ -35,7 +36,7 @@ const FollowingStage = () => {
     <ModelStage
       shots={main[index]!.shots}
       next={main[index + 1]?.shots[0].model}
-      on
+      on={on}
       sizes="45vw"
       className="sticky top-[max(72px,calc(50dvh-min(44dvh,21vw)))] self-start max-lg:hidden"
     />
@@ -43,12 +44,15 @@ const FollowingStage = () => {
 };
 
 const Work = () => {
+  // Narrow screens get a stage per role instead of the one that follows along. The page has both, as
+  // stills, and CSS shows one; only that one may go live, since a model can't be in two scenes
+  const wide = useMediaQuery('(min-width: 1024px)');
   // The stage that was last asked to play; the others go back to their stills
   const [playing, setPlaying] = useState<CompanyId | null>(null);
-  const ownStage = (exp: Experience, className: string) => (
+  const ownStage = (exp: Experience, className: string, shown = true) => (
     <ModelStage
       shots={exp.shots}
-      on={playing === exp.id}
+      on={shown && playing === exp.id}
       onStart={() => setPlaying(exp.id)}
       sizes="280px"
       className={className}
@@ -58,8 +62,7 @@ const Work = () => {
   return (
     <Section id="work" title="Experience">
       <div className="lg:grid lg:grid-cols-2 lg:gap-x-16">
-        {/* Narrow screens get a stage per role instead of the one that follows along */}
-        <FollowingStage />
+        <FollowingStage on={wide} />
         <ol>
           {main.map((exp) => (
             <li
@@ -67,7 +70,7 @@ const Work = () => {
               id={exp.id}
               className="flex flex-col justify-center py-10 not-first:border-t not-first:border-line lg:min-h-[54dvh] lg:border-0! lg:py-14"
             >
-              {ownStage(exp, 'mx-auto -mt-6 mb-8 w-full max-w-[280px] lg:hidden')}
+              {ownStage(exp, 'mx-auto -mt-6 mb-8 w-full max-w-[280px] lg:hidden', !wide)}
               <Heading exp={exp} />
               {exp.result && (
                 <p className="mt-6 flex flex-wrap items-baseline gap-x-3">

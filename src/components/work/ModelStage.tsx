@@ -61,11 +61,11 @@ const ModelStage = ({ shots, on, onStart, next, sizes, className }: ModelStagePr
   // off. The next one starts from the front again, and animates by itself once
   const reduceMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
   const fresh = { model, angle: 0, plays: reduceMotion && !onStart ? 0 : 1 };
-  const [pose, setPose] = useState(fresh);
-  const { angle, plays } = pose.model === model ? pose : fresh;
+  const [pose, setPose] = useState<typeof fresh | null>(null);
+  const { angle, plays } = pose?.model === model ? pose : fresh;
   const turnBy = (radians: number) =>
     setPose((p) => {
-      const current = p.model === model ? p : fresh;
+      const current = p?.model === model ? p : fresh;
       return { ...current, angle: current.angle + radians };
     });
   const play = () => {

@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { build } from 'vite-plus';
 
 import { RESUMES, SITE_URL } from '../src/constants.ts';
-import { PAGES, type PagePath } from '../src/pages.ts';
+import { PAGES } from '../src/pages.ts';
 
 const root = new URL('../', import.meta.url);
 const out = new URL('build/', root);
@@ -60,36 +60,19 @@ const scriptsFor = (path: string) => {
   return [...found].filter((file) => !template.includes(file));
 };
 
-const escape = (text: string) => text.replaceAll('&', '&amp;').replaceAll('"', '&quot;');
-const meta = (key: 'name' | 'property', name: string, content: string) =>
-  `<meta ${key}="${name}" content="${escape(content)}">`;
-
-const describe = (path: string, page: (typeof PAGES)[PagePath]) => {
-  const image = `${SITE_URL}/cards/${page.card}.png`;
-  return [
-    meta('name', 'description', page.description),
-    meta('property', 'og:type', 'website'),
-    meta('property', 'og:url', `${SITE_URL}${path}`),
-    meta('property', 'og:title', page.title),
-    meta('property', 'og:description', page.description),
-    meta('property', 'og:image', image),
-    meta('property', 'og:image:width', '1200'),
-    meta('property', 'og:image:height', '630'),
-    meta('property', 'og:image:alt', page.cardAlt),
-    meta('name', 'twitter:card', 'summary_large_image'),
-    ...scriptsFor(path).map((file) => `<link rel="modulepreload" crossorigin href="/${file}">`),
-  ];
-};
-
-const write = async (path: string, file: string, head: string[]) => {
+const write = async (path: string, file: string, scripts: string[]) => {
   const html = await renderPage(path);
   // The Content-Security-Policy would block it, and the page would then stay half finished
   if (html.includes('<script')) throw new Error(`${path} was rendered with an inline script`);
   // React puts what belongs in <head> first
   const [hoisted = ''] = /^(?:<(?:link|meta)\b[^>]*>|<title>[^<]*<\/title>)*/.exec(html) ?? [];
-  const preload = `<link rel="preload" as="font" type="font/woff2" crossorigin href="/assets/${font}">`;
+  const head = [
+    `<link rel="preload" as="font" type="font/woff2" crossorigin href="/assets/${font}">`,
+    hoisted,
+    ...scripts.map((src) => `<link rel="modulepreload" crossorigin href="/${src}">`),
+  ];
   const page = template
-    .replace(/<title>.*?<\/title>/, () => [preload, hoisted, ...head].join('\n    '))
+    .replace(/<title>.*?<\/title>/, () => head.join('\n    '))
     .replace(
       '<div id="root"></div>',
       () => `<div id="root" data-page="${path}">${html.slice(hoisted.length)}</div>`,
@@ -99,18 +82,18 @@ const write = async (path: string, file: string, head: string[]) => {
   await writeFile(target, page);
 };
 
-const pages = Object.entries(PAGES);
+const paths = Object.keys(PAGES);
 await Promise.all([
-  ...pages.map(([path, page]) =>
-    write(path, path === '/' ? 'index.html' : `${path.slice(1)}.html`, describe(path, page)),
+  ...paths.map((path) =>
+    write(path, path === '/' ? 'index.html' : `${path.slice(1)}.html`, scriptsFor(path)),
   ),
   // Netlify answers with this one, and a 404 status, when nothing else matches
-  write('/404', '404.html', [meta('name', 'robots', 'noindex')]),
+  write('/404', '404.html', []),
   writeFile(
     new URL('sitemap.xml', out),
     `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${[...Object.keys(PAGES), ...Object.values(RESUMES).map((resume) => resume.file)]
+${[...paths, ...Object.values(RESUMES).map((resume) => resume.file)]
   .map((path) => `  <url><loc>${SITE_URL}${path}</loc></url>`)
   .join('\n')}
 </urlset>
@@ -119,4 +102,4 @@ ${[...Object.keys(PAGES), ...Object.values(RESUMES).map((resume) => resume.file)
 ]);
 // Not sooner: each page's code is imported when it's rendered
 await rm(temp, { recursive: true });
-console.log(`Prerendered ${pages.length} pages and 404.html`);
+console.log(`Prerendered ${paths.length} pages and 404.html`);

@@ -2,8 +2,11 @@
 // Run with `pnpm assets` after changing the monogram, colours or card copy (Node runs this .ts directly).
 import { readFile, writeFile } from 'node:fs/promises';
 
-import { createElement as h } from 'react';
+import { createElement as h, type ReactNode } from 'react';
 import { render } from 'takumi-js';
+
+import { PROJECTS } from '../src/data/projects.ts';
+import { PAGES, type PagePath } from '../src/pages.ts';
 
 const out = (file: string) => new URL(`../public/${file}`, import.meta.url);
 
@@ -40,6 +43,28 @@ const hostGrotesk = await readFile(
 );
 const fonts = [{ name: 'Host Grotesk', data: hostGrotesk }];
 
+interface ProjectCard {
+  page: PagePath;
+  /** In public/ */
+  file: string;
+  size: number;
+  right: number;
+  top: number;
+  round?: number;
+}
+
+const projectCards: ProjectCard[] = [
+  { page: '/projects/llaccel', file: 'renders/chip.webp', size: 760, right: -30, top: -70 },
+  {
+    page: '/projects/pihive',
+    file: 'media/pihive-full-light.webp',
+    size: 900,
+    right: -290,
+    top: 68,
+    round: 20,
+  },
+];
+
 /** An SVG drawn edge to edge on a square canvas, rasterized to PNG */
 const png = (svg: string, size: number) =>
   render(
@@ -75,20 +100,28 @@ const stills = await Promise.all(
   }),
 );
 
-const card = h(
-  'div',
-  {
-    style: {
-      width: '100%',
-      height: '100%',
-      display: 'flex',
-      flexDirection: 'column',
-      padding: '68px 72px',
-      backgroundColor: PAPER,
-      color: INK,
-      fontFamily: 'Host Grotesk',
-    },
-  },
+const card = (children: ReactNode[]) =>
+  render(
+    h(
+      'div',
+      {
+        style: {
+          width: '100%',
+          height: '100%',
+          display: 'flex',
+          flexDirection: 'column',
+          padding: '68px 72px',
+          backgroundColor: PAPER,
+          color: INK,
+          fontFamily: 'Host Grotesk',
+        },
+      },
+      ...children,
+    ),
+    { width: 1200, height: 630, fonts },
+  );
+
+const homeCard = [
   h(
     'div',
     { style: { fontSize: 112, fontWeight: 500, letterSpacing: '-0.035em', lineHeight: 1.04 } },
@@ -100,14 +133,48 @@ const card = h(
     'Computer engineering at the University of Waterloo',
   ),
   ...stills,
-);
+];
+
+/** A project's card: its name on the left and a picture, `size` pixels wide, on the right */
+const projectCard = async ({ page, file, size, right, top, round = 0 }: ProjectCard) => {
+  const project = PROJECTS.find((p) => p.page === page);
+  if (!project) throw new Error(`No project has the page ${page}`);
+  const picture = await readFile(out(file));
+  return card([
+    h('img', {
+      key: 'picture',
+      src: `data:image/webp;base64,${picture.toString('base64')}`,
+      width: size,
+      style: { position: 'absolute', right, top, borderRadius: round },
+    }),
+    h(
+      'div',
+      {
+        key: 'title',
+        style: {
+          width: 520,
+          fontSize: 84,
+          fontWeight: 500,
+          letterSpacing: '-0.035em',
+          lineHeight: 1.04,
+        },
+      },
+      project.title,
+    ),
+    h(
+      'div',
+      { key: 'by', style: { marginTop: 'auto', fontSize: 34, color: SOFT } },
+      'Taisir Hassan',
+    ),
+  ]);
+};
 
 const [icon192, icon512, maskable, appleTouch, og] = await Promise.all([
   png(monogram(), 192),
   png(monogram(), 512),
   png(monogram({ bleed: true }), 512),
   png(monogram({ bleed: true }), 180),
-  render(card, { width: 1200, height: 630, fonts }),
+  card(homeCard),
 ]);
 
 await Promise.all([
@@ -117,6 +184,11 @@ await Promise.all([
   writeFile(out('icon-maskable-512.png'), maskable),
   writeFile(out('apple-touch-icon.png'), appleTouch),
   writeFile(out('cards/home.png'), og),
+  ...projectCards.map(async (project) =>
+    writeFile(out(`cards/${PAGES[project.page].card}.png`), await projectCard(project)),
+  ),
 ]);
 
-console.log('Wrote favicon.svg, icon-192/512, icon-maskable-512, apple-touch-icon, og-image');
+console.log(
+  'Wrote favicon.svg, icon-192/512, icon-maskable-512, apple-touch-icon and the preview cards',
+);

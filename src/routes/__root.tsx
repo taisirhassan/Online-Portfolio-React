@@ -49,6 +49,7 @@ const NotFound = () => (
     className="mx-auto grid min-h-[70dvh] max-w-page place-items-center px-gutter text-center"
   >
     <title>Page not found | Taisir Hassan</title>
+    <meta name="robots" content="noindex" />
     <div>
       <h1 className="type-title">There’s nothing at this address.</h1>
       <p className="mt-4 text-soft">The page may have moved, or the link has a typo.</p>
