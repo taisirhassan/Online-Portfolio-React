@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router';
 import { ArrowLeft, ArrowRight, ArrowUpRight, Trophy } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { cn } from 'tailwind-variants';
 
 import PageHead from '#/components/PageHead.tsx';
 import SectionLink from '#/components/SectionLink.tsx';
@@ -16,11 +17,13 @@ interface CaseStudyProps {
   lead: string;
   /** Sits beside the title */
   figure: ReactNode;
+  /** Gives the figure more room than the words */
+  wide?: boolean;
   children: ReactNode;
 }
 
 /** A project's own page */
-const CaseStudy = ({ path, lead, figure, children }: CaseStudyProps) => {
+const CaseStudy = ({ path, lead, figure, wide, children }: CaseStudyProps) => {
   const withPages = PROJECTS.filter((p) => p.page);
   const index = withPages.findIndex((p) => p.page === path);
   const project = withPages[index]!;
@@ -33,7 +36,12 @@ const CaseStudy = ({ path, lead, figure, children }: CaseStudyProps) => {
         <SectionLink to="projects" className={button()}>
           <ArrowLeft size={17} aria-hidden="true" /> All projects
         </SectionLink>
-        <header className="mt-10 mb-[clamp(56px,8vw,104px)] items-center gap-x-16 lg:grid lg:grid-cols-2">
+        <header
+          className={cn(
+            'mt-10 mb-[clamp(56px,8vw,104px)] items-center gap-x-16 lg:grid',
+            wide ? 'lg:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)]' : 'lg:grid-cols-2',
+          )}
+        >
           <div>
             <h1 className="type-hero">{project.title}</h1>
             {project.award && (

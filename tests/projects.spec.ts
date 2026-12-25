@@ -1,3 +1,16 @@
+import type { JSHandle, Page } from '@playwright/test';
+
+import {
+  drawRow,
+  HEIGHT,
+  homeView,
+  move,
+  PALETTES,
+  PASSES,
+  WIDTH,
+  withFormat,
+  type View,
+} from '../src/mandelbrot/chip.ts';
 import { expect, ready, test } from './test.ts';
 
 test('llaccel: pointing at the timeline names what was busy', async ({ page }) => {
@@ -27,19 +40,140 @@ test('PiHive: the cluster re-forms as Pis are unplugged', async ({ page }) => {
   await expect(status).toContainText('Each of the 8 Pis holds 1/8 of the model.');
 });
 
-test('Crypto chip: the layers come off from the top as you scroll', async ({ page }) => {
+/** Each layer of the crypto chip from the bottom up: on it, lifted off or gone */
+const layers = (page: Page) =>
+  page
+    .getByRole('img', { name: /patch of the chip/ })
+    .locator('img')
+    .evaluateAll((all) =>
+      all.map((layer) => {
+        const { opacity, translate } = getComputedStyle(layer);
+        return opacity === '0' ? 'gone' : translate === 'none' ? 'on' : 'lifted';
+      }),
+    );
+const steps = ['power', 'metal-3', 'metal-2', 'metal-1', 'local', 'transistors'];
+/** What the layers look like at a step */
+const apart = (step: string) => {
+  const level = steps.length - 1 - steps.indexOf(step);
+  return steps.map((_, at) => (at > level ? 'gone' : at === level && at > 0 ? 'lifted' : 'on'));
+};
+
+for (const [name, viewport] of Object.entries({
+  desktop: { width: 1440, height: 900 },
+  'upright phone': { width: 390, height: 844 },
+  'small phone': { width: 320, height: 568 },
+  'phone on its side': { width: 844, height: 390 },
+})) {
+  test.describe(`Crypto chip, ${name}`, () => {
+    test.use({ viewport, contextOptions: { reducedMotion: 'reduce' } });
+
+    test('the layers come off from the top as you scroll, and go back on', async ({ page }) => {
+      await page.goto('/projects/crypto');
+      await ready(page);
+      await expect.poll(() => layers(page)).toEqual(steps.map(() => 'on'));
+      for (const step of [...steps, ...steps.toReversed()]) {
+        await page.evaluate((id) => document.getElementById(id)!.scrollIntoView(), `layer-${step}`);
+        await expect.poll(() => layers(page)).toEqual(apart(step));
+      }
+    });
+
+    test('a link to a layer shows it with its text in view', async ({ page }) => {
+      await page.goto('/projects/crypto#layer-metal-2');
+      await ready(page);
+      await expect.poll(() => layers(page)).toEqual(apart('metal-2'));
+      const step = page.locator('#layer-metal-2');
+      await expect(step).toBeInViewport({ ratio: 1 });
+      const text = (await step.boundingBox())!;
+      const chip = (await page.getByRole('img', { name: /patch of the chip/ }).boundingBox())!;
+      const beside = text.x + text.width <= chip.x;
+      expect(beside || text.y >= chip.y + chip.height).toBe(true);
+    });
+  });
+}
+
+test('Crypto chip: resizing the window keeps up with the text', async ({ page }) => {
   await page.goto('/projects/crypto');
   await ready(page);
-  // Bottom layer last, as they're stacked
-  const layers = page.getByRole('img', { name: /patch of the chip/ }).locator('img');
-  const shown = () =>
-    layers.evaluateAll((all) => all.map((layer) => getComputedStyle(layer).opacity).join(''));
-  await expect.poll(shown).toBe('111111');
-  await page.getByRole('heading', { name: /^Metal 2/ }).scrollIntoViewIfNeeded();
-  await page.getByRole('heading', { name: 'Transistors' }).scrollIntoViewIfNeeded();
-  await page.mouse.move(700, 400);
-  await page.mouse.wheel(0, 250);
-  await expect.poll(shown).toBe('100000');
-  await page.keyboard.press('Home');
-  await expect.poll(shown).toBe('111111');
+  await page.evaluate(() => window.scrollTo({ top: 2000, behavior: 'instant' }));
+  await expect.poll(() => layers(page)).toContain('lifted');
+  const before = await layers(page);
+  await page.setViewportSize({ width: 1440, height: 600 });
+  await expect.poll(() => layers(page)).not.toEqual(before);
+});
+
+const FRAME = WIDTH * HEIGHT * 3;
+
+/** A picture's red, green and blue, as the browser decodes or draws it */
+const pixels = async (source: JSHandle<HTMLImageElement | HTMLCanvasElement>) => {
+  const text = await source.evaluate((picture) => {
+    const context = new OffscreenCanvas(picture.width, picture.height).getContext('2d')!;
+    context.drawImage(picture, 0, 0);
+    const { data } = context.getImageData(0, 0, picture.width, picture.height);
+    // Text survives the trip to Node far faster than a list of numbers
+    return Array.from(data, (v, i) => (i % 4 === 3 ? '' : String.fromCharCode(v))).join('');
+  });
+  return Buffer.from(text, 'latin1');
+};
+
+const drawn = (view: View) => {
+  const picture = new Uint8Array(WIDTH * HEIGHT);
+  for (const size of PASSES) {
+    for (let row = 0; row < HEIGHT; row += size) drawRow(picture, view, size, row);
+  }
+  return Buffer.from([...picture].flatMap((index) => PALETTES[0]![index]!));
+};
+
+test('Mandelbrot chip: the port draws what the chip’s simulation drew', async ({ page }) => {
+  await page.goto('/now');
+  const frames = await pixels(
+    await page.evaluateHandle(async () => {
+      const image = new Image();
+      image.src = '/media/mandelbrot.webp';
+      await image.decode();
+      return image;
+    }),
+  );
+  expect(frames.length).toBe(19 * FRAME);
+  for (const zoom of [0, 3, 7, 11, 14, 18]) {
+    const frame = frames.subarray(zoom * FRAME, (zoom + 1) * FRAME);
+    expect(drawn({ ...homeView(25), zoom }).equals(frame), `zoom ${zoom}`).toBe(true);
+  }
+});
+
+test('Mandelbrot chip: the page draws, zooms, moves and changes format', async ({ page }) => {
+  await page.goto('/projects/mandelbrot');
+  await ready(page);
+  const explorer = page.locator('main header');
+  const fact = (name: string) =>
+    explorer.locator('dl > div').filter({ hasText: name }).locator('dd');
+  const press = (name: string) => explorer.getByRole('button', { name, exact: true }).click();
+  /** Whether the finished picture is the one worked out here */
+  const shows = async (view: View) => {
+    await expect(fact('Time on chip')).toHaveText(/^\d+\.\d s$/);
+    const canvas = await page.evaluateHandle(() => document.querySelector('canvas')!);
+    expect((await pixels(canvas)).equals(drawn(view))).toBe(true);
+  };
+
+  let view = homeView(25);
+  await shows(view);
+  await expect(fact('Time on chip')).toHaveText('1.3 s');
+
+  // A quarter of the way in from the top left
+  const box = (await explorer.locator('canvas').boundingBox())!;
+  await page.mouse.click(box.x + box.width / 4, box.y + box.height / 4);
+  await expect(fact('Zoom')).toHaveText('2×');
+  await press('Move right');
+  view = move(move(view, -WIDTH / 4, -HEIGHT / 4, 1), 16, 0);
+  await shows(view);
+
+  // 24 bits can't tell points apart past 16,384×
+  await press('32 bits');
+  await press('Back to the start');
+  for (let zoom = 0; zoom < 22; zoom++) await press('Zoom in');
+  await expect(fact('Zoom')).toHaveText('4,194,304×');
+  await expect(fact('Steps apart')).toHaveText('1');
+  await press('24 bits');
+  await expect(fact('Zoom')).toHaveText('16,384×');
+  await expect(fact('Steps apart')).toHaveText('1');
+  await shows(withFormat({ ...homeView(29), zoom: 22 }, 21));
 });

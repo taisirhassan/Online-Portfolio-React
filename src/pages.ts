@@ -30,6 +30,13 @@ export const PAGES = {
     card: 'pihive',
     cardAlt: 'PiHive, with its chat dashboard',
   },
+  '/projects/mandelbrot': {
+    title: 'Mandelbrot chip | Taisir Hassan',
+    description:
+      'A partner and I designed a chip that draws the Mandelbrot set. Explore it in your browser with the chip’s own arithmetic.',
+    card: 'mandelbrot',
+    cardAlt: 'The Mandelbrot set as the chip draws it',
+  },
   '/projects/crypto': {
     title: 'AES and SHA-256 chip | Taisir Hassan',
     description:

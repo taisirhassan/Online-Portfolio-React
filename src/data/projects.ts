@@ -63,6 +63,7 @@ export const PROJECTS: Project[] = [
     stack: ['SystemVerilog', 'Verilator', 'cocotb', 'C++', 'MicroPython'],
     tracks: ['hardware'],
     repo: 'https://github.com/e-im/ece298a',
+    page: '/projects/mandelbrot',
     media: { kind: 'zoom' },
   },
   {

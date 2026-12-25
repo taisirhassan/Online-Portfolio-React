@@ -14,7 +14,7 @@
     "lint": "vp lint",
     "format": "vp fmt",
     "knip": "knip",
-    "assets": "node scripts/brand-assets.ts",
+    "assets": "node scripts/mandelbrot-stills.ts && node scripts/brand-assets.ts",
     "models": "node scripts/models.ts",
     "test": "playwright test",
     "check": "vp check && knip && node scripts/check-csp.ts && node scripts/check-compiler.ts"

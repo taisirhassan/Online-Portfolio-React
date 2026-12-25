@@ -64,6 +64,13 @@ const projectCards: ProjectCard[] = [
     round: 20,
   },
   {
+    page: '/projects/mandelbrot',
+    files: ['media/mandelbrot-pass-1.png'],
+    size: 840,
+    right: -260,
+    top: 0,
+  },
+  {
     page: '/projects/crypto',
     files: [0, 1, 2, 3, 4, 5].map((level) => `media/crypto-layer-${level}.webp`),
     size: 860,
@@ -152,7 +159,7 @@ const projectCard = async ({ page, files, size, right, top, round = 0 }: Project
       const data = await readFile(out(file));
       return h('img', {
         key: file,
-        src: `data:image/webp;base64,${data.toString('base64')}`,
+        src: `data:image/${file.split('.').at(-1)};base64,${data.toString('base64')}`,
         width: size,
         style: { position: 'absolute', right, top, borderRadius: round },
       });
