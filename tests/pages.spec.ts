@@ -58,8 +58,9 @@ for (const [path, { title, description, card }] of Object.entries(PAGES)) {
         const { width, height } = page.viewportSize()!;
         for (const w of width > 1000 ? [width, 1024, 768] : [width, 320]) {
           await page.setViewportSize({ width: w, height });
+          // The body leaves out the room kept for a scrollbar, which clientWidth counts on short pages
           const wider = await page.evaluate(
-            () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+            () => document.documentElement.scrollWidth - document.body.offsetWidth,
           );
           expect(wider, `sideways scroll at ${w}px`).toBe(0);
         }

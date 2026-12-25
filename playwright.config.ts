@@ -10,11 +10,15 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: CI,
   retries: CI ? 1 : 0,
+  // Two models in a row take over 30 seconds when WebGL runs in software
+  timeout: CI ? 90_000 : 30_000,
   reporter: CI ? [['github'], ['html', { open: 'never', outputFolder: 'test-report' }]] : 'list',
   use: {
     baseURL: url,
     trace: 'retain-on-failure',
     launchOptions: {
+      // Most visitors on Windows and Linux have scrollbars that take up room
+      ignoreDefaultArgs: ['--hide-scrollbars'],
       // Headless Chromium leaves the GPU alone unless asked. GitHub's machines have none, so WebGL is
       // drawn in software there
       args:

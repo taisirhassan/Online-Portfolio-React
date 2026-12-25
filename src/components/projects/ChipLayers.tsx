@@ -73,10 +73,11 @@ const ChipLayers = () => {
   return (
     <div className="gap-x-10 lg:gap-x-16 side:grid side:grid-cols-[minmax(0,1fr)_minmax(0,1.9fr)]">
       <div className="sticky top-15 z-10 -mx-(--gutter) self-start bg-paper px-(--gutter) pt-[min(17%,12dvh)] pb-4 side:order-last side:mx-0 side:px-0 side:pt-[max(min(17%,16dvh),calc(50dvh-24vw))]">
+        {/* The 250px leave room for the header and a step's text on windows under 570px tall */}
         <div
           role="img"
           aria-label="A 3D view of a patch of the chip. As you scroll, each layer of wiring lifts away to reveal the transistors underneath."
-          className="relative mx-auto w-full max-w-[min(100%,56dvh)] side:max-w-[96dvh]"
+          className="relative mx-auto w-full max-w-[min(100%,56dvh,100dvh-250px)] side:max-w-[96dvh]"
           style={{ aspectRatio: `${WIDTH} / ${HEIGHT}` }}
         >
           {levels.map((at) => {
@@ -114,7 +115,7 @@ const ChipLayers = () => {
               id={step.id}
               className={cn(
                 // A link to a step puts it below the chip, or level with the middle of it
-                'scroll-mt-[calc(min(17vw,12dvh)+min(67vw,38dvh)+1.5rem)] transition-opacity duration-500 side:scroll-mt-[25dvh]',
+                'scroll-mt-[calc(min(17vw,12dvh)+min(67vw,38dvh,67dvh-167px)+1.5rem)] transition-opacity duration-500 side:scroll-mt-[25dvh]',
                 active !== null && active !== step.id && 'opacity-65',
               )}
             >

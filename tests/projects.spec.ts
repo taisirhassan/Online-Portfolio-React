@@ -96,6 +96,8 @@ for (const [name, viewport] of Object.entries({
 }
 
 test('Crypto chip: resizing the window keeps up with the text', async ({ page }) => {
+  // Layers change at once, so none is caught halfway
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/projects/crypto');
   await ready(page);
   await page.evaluate(() => window.scrollTo({ top: 2000, behavior: 'instant' }));
@@ -103,6 +105,7 @@ test('Crypto chip: resizing the window keeps up with the text', async ({ page })
   const before = await layers(page);
   await page.setViewportSize({ width: 1440, height: 600 });
   await expect.poll(() => layers(page)).not.toEqual(before);
+  await page.waitForTimeout(200);
   // Scrolling works it out afresh, and has nothing to correct
   const after = await layers(page);
   await page.evaluate(() => window.scrollBy({ top: 1, behavior: 'instant' }));
