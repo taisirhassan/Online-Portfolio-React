@@ -1,0 +1,137 @@
+import { cn } from 'tailwind-variants';
+
+import { useActiveSection } from '#/hooks/useActiveSection.ts';
+
+// Stills from scripts/blender/layout_layers.py, bottom first. They share an orthographic camera, so
+// sliding one up the page looks the same as lifting that layer off the chip
+const WIDTH = 1600;
+const HEIGHT = 1070;
+
+interface Step {
+  id: string;
+  /** The highest layer still on the chip */
+  level: number;
+  /** The colour it's drawn in */
+  colour: string;
+  title: string;
+  text: string;
+}
+
+const steps: Step[] = [
+  {
+    id: 'layer-power',
+    level: 5,
+    colour: '#ffb52e',
+    title: 'Metal 4: power',
+    text: 'The two wide bars bring power and ground down from the top. Another pair arrives every 38.87 µm across the chip. A few long signals use this layer too.',
+  },
+  {
+    id: 'layer-metal-3',
+    level: 4,
+    colour: '#21c7b5',
+    title: 'Metal 3: the long way round',
+    text: 'Signals that have to cross the chip run left to right up here, 70 mm of wire in total.',
+  },
+  {
+    id: 'layer-metal-2',
+    level: 3,
+    colour: '#ff5fa2',
+    title: 'Metal 2: up and down',
+    text: 'Each metal layer runs across the one below, so wires can cross without touching. This one has 129 mm of wire.',
+  },
+  {
+    id: 'layer-metal-1',
+    level: 2,
+    colour: '#2f7bff',
+    title: 'Metal 1: between neighbours',
+    text: 'The busiest layer has 182 mm of wire. It joins nearby cells and carries power along each row of them.',
+  },
+  {
+    id: 'layer-local',
+    level: 1,
+    colour: '#7d5bd6',
+    title: 'Local interconnect: inside a cell',
+    text: 'These short strips join a few transistors into one logic cell, such as a gate or a bit of storage.',
+  },
+  {
+    id: 'layer-transistors',
+    level: 0,
+    colour: '#d8453b',
+    title: 'Transistors',
+    text: 'A transistor forms wherever a red strip crosses green. The strips are 0.15 µm wide. This patch has about 1,100 transistors and the chip has about 126,000.',
+  },
+];
+const ids = steps.map((step) => step.id);
+const levels = steps.map((step) => step.level).toReversed();
+
+/** A patch of the chip that comes apart from the top as you scroll through what each layer does */
+const ChipLayers = () => {
+  // A step counts once its text is well into view. On phones the chip covers the top half
+  const active = useActiveSection(ids, { line: 0.72 });
+  const level = steps.find((step) => step.id === active)?.level ?? null;
+
+  return (
+    <div className="gap-x-16 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.9fr)]">
+      <div className="sticky top-15 z-10 -mx-(--gutter) self-start bg-paper px-(--gutter) pt-[17%] pb-4 lg:order-last lg:mx-0 lg:px-0 lg:pt-[max(17%,calc(50dvh-24vw))]">
+        <div
+          role="img"
+          aria-label="A patch of the chip’s layout in 3D, with its layers of wiring stacked above the transistors"
+          className="relative mx-auto w-full max-w-[min(100%,56dvh)] lg:max-w-[96dvh]"
+          style={{ aspectRatio: `${WIDTH} / ${HEIGHT}` }}
+        >
+          {levels.map((at) => {
+            const lifted = level !== null && at === level && at > 0;
+            const gone = level !== null && at > level;
+            return (
+              <img
+                key={at}
+                src={`/media/crypto-layer-${at}.webp`}
+                srcSet={`/media/crypto-layer-${at}-800.webp 800w, /media/crypto-layer-${at}.webp 1600w`}
+                sizes="(min-width: 1024px) 60vw, 56dvh"
+                alt=""
+                width={WIDTH}
+                height={HEIGHT}
+                loading="lazy"
+                decoding="async"
+                className={cn(
+                  'absolute inset-0 size-full transition-[translate,opacity,filter] duration-700 ease-out-expo',
+                  lifted && '-translate-y-[16%]',
+                  gone && '-translate-y-[34%] opacity-0',
+                  level !== null && at < level && 'brightness-[0.62] saturate-[0.65]',
+                )}
+              />
+            );
+          })}
+        </div>
+      </div>
+      <ol>
+        {steps.map((step) => (
+          <li
+            key={step.id}
+            className="flex min-h-[46dvh] flex-col justify-center lg:min-h-[78dvh] lg:last:min-h-[60dvh]"
+          >
+            <div
+              id={step.id}
+              className={cn(
+                'transition-opacity duration-500',
+                active !== null && active !== step.id && 'opacity-65',
+              )}
+            >
+              <h2 className="flex items-center gap-3 type-heading">
+                <span
+                  aria-hidden="true"
+                  className="size-4 shrink-0 rounded-full"
+                  style={{ background: step.colour }}
+                />
+                {step.title}
+              </h2>
+              <p className="mt-3 max-w-[40ch] text-[1.15rem] leading-[1.45]">{step.text}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+};
+
+export default ChipLayers;

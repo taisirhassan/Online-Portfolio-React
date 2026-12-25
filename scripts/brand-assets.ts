@@ -46,7 +46,7 @@ const fonts = [{ name: 'Host Grotesk', data: hostGrotesk }];
 interface ProjectCard {
   page: PagePath;
   /** In public/ */
-  file: string;
+  files: string[];
   size: number;
   right: number;
   top: number;
@@ -54,14 +54,21 @@ interface ProjectCard {
 }
 
 const projectCards: ProjectCard[] = [
-  { page: '/projects/llaccel', file: 'renders/chip.webp', size: 760, right: -30, top: -70 },
+  { page: '/projects/llaccel', files: ['renders/chip.webp'], size: 760, right: -30, top: -70 },
   {
     page: '/projects/pihive',
-    file: 'media/pihive-full-light.webp',
+    files: ['media/pihive-full-light.webp'],
     size: 900,
     right: -290,
     top: 68,
     round: 20,
+  },
+  {
+    page: '/projects/crypto',
+    files: [0, 1, 2, 3, 4, 5].map((level) => `media/crypto-layer-${level}.webp`),
+    size: 860,
+    right: -190,
+    top: 40,
   },
 ];
 
@@ -135,25 +142,31 @@ const homeCard = [
   ...stills,
 ];
 
-/** A project's card: its name on the left and a picture, `size` pixels wide, on the right */
-const projectCard = async ({ page, file, size, right, top, round = 0 }: ProjectCard) => {
+/** A project's card: its name on the left, and on the right its picture, `size` pixels wide. Several
+    pictures lie on top of each other */
+const projectCard = async ({ page, files, size, right, top, round = 0 }: ProjectCard) => {
   const project = PROJECTS.find((p) => p.page === page);
   if (!project) throw new Error(`No project has the page ${page}`);
-  const picture = await readFile(out(file));
-  return card([
-    h('img', {
-      key: 'picture',
-      src: `data:image/webp;base64,${picture.toString('base64')}`,
-      width: size,
-      style: { position: 'absolute', right, top, borderRadius: round },
+  const pictures = await Promise.all(
+    files.map(async (file) => {
+      const data = await readFile(out(file));
+      return h('img', {
+        key: file,
+        src: `data:image/webp;base64,${data.toString('base64')}`,
+        width: size,
+        style: { position: 'absolute', right, top, borderRadius: round },
+      });
     }),
+  );
+  return card([
+    ...pictures,
     h(
       'div',
       {
         key: 'title',
         style: {
-          width: 520,
-          fontSize: 84,
+          width: 480,
+          fontSize: project.title.length > 12 ? 68 : 84,
           fontWeight: 500,
           letterSpacing: '-0.035em',
           lineHeight: 1.04,

@@ -86,6 +86,7 @@ def build(shapes):
         curve.materials.append(mat(name, colour, metal=metal, rough=rough, coat=0.3))
         layer = bpy.data.objects.new(name, curve)
         collection.objects.link(layer)
+        layer.location.z = (bottom + top) / 2
         layers.append((layer, (bottom + top) / 2, level))
 
     bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 0, -1.52))
@@ -186,4 +187,5 @@ def main():
         bpy.ops.render.render(write_still=True)
 
 
-main()
+if __name__ == "__main__":
+    main()

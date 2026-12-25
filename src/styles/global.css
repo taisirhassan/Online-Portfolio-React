@@ -5,6 +5,7 @@
    Tokens are written once as light-dark(light, dark); data-theme on <html> picks the side */
 :root {
   color-scheme: light;
+  --gutter: clamp(18px, 4vw, 48px);
   --paper: light-dark(#e6e8eb, #26292e);
   --raised: light-dark(#f4f5f7, #31353b);
   --ink: light-dark(#16181b, #f3f4f6);
@@ -37,7 +38,7 @@
 
 /* Gutter used by every full-width section */
 @utility px-gutter {
-  padding-inline: clamp(18px, 4vw, 48px);
+  padding-inline: var(--gutter);
 }
 
 @utility type-hero {

@@ -30,7 +30,7 @@ const SiteHeader = ({ onOpenTerminal }: SiteHeaderProps) => {
   const { toggleTheme } = useTheme();
   const isHome = useLocation({ select: (location) => location.pathname === '/' });
   // Above the first section (the hero) nothing is active
-  const activeSection = useActiveSection(sectionIds, isHome);
+  const activeSection = useActiveSection(sectionIds, { enabled: isHome });
 
   return (
     <header className="sticky top-0 z-40 bg-paper/85 backdrop-blur-lg">

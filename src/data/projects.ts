@@ -73,6 +73,7 @@ export const PROJECTS: Project[] = [
     stack: ['SystemVerilog', 'OpenLane', 'Yosys', 'OpenROAD', 'cocotb'],
     tracks: ['hardware'],
     repo: 'https://github.com/UW-ASIC/Crypto-Digital-Top',
+    page: '/projects/crypto',
     media: {
       kind: 'video',
       name: 'crypto',

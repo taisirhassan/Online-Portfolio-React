@@ -30,6 +30,13 @@ export const PAGES = {
     card: 'pihive',
     cardAlt: 'PiHive, with its chat dashboard',
   },
+  '/projects/crypto': {
+    title: 'AES and SHA-256 chip | Taisir Hassan',
+    description:
+      'I lead a team of more than 30 students building a cryptography chip. Take its real layout apart one layer at a time.',
+    card: 'crypto',
+    cardAlt: 'A patch of the chip’s layout in 3D, with coloured layers of wiring',
+  },
 } as const;
 
 export type PagePath = keyof typeof PAGES;

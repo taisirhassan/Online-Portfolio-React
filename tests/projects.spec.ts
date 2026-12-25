@@ -26,3 +26,20 @@ test('PiHive: the cluster re-forms as Pis are unplugged', async ({ page }) => {
   await page.getByRole('button', { name: 'Reconnect all Pis' }).click();
   await expect(status).toContainText('Each of the 8 Pis holds 1/8 of the model.');
 });
+
+test('Crypto chip: the layers come off from the top as you scroll', async ({ page }) => {
+  await page.goto('/projects/crypto');
+  await ready(page);
+  // Bottom layer last, as they're stacked
+  const layers = page.getByRole('img', { name: /patch of the chip/ }).locator('img');
+  const shown = () =>
+    layers.evaluateAll((all) => all.map((layer) => getComputedStyle(layer).opacity).join(''));
+  await expect.poll(shown).toBe('111111');
+  await page.getByRole('heading', { name: /^Metal 2/ }).scrollIntoViewIfNeeded();
+  await page.getByRole('heading', { name: 'Transistors' }).scrollIntoViewIfNeeded();
+  await page.mouse.move(700, 400);
+  await page.mouse.wheel(0, 250);
+  await expect.poll(shown).toBe('100000');
+  await page.keyboard.press('Home');
+  await expect.poll(shown).toBe('111111');
+});

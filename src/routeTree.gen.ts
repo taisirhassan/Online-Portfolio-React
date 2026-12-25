@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as NowRouteImport } from './routes/now'
+import { Route as ProjectsCryptoRouteImport } from './routes/projects.crypto'
 import { Route as ProjectsLlaccelRouteImport } from './routes/projects.llaccel'
 import { Route as ProjectsPihiveRouteImport } from './routes/projects.pihive'
 
@@ -22,6 +23,11 @@ const IndexRoute = IndexRouteImport.update({
 const NowRoute = NowRouteImport.update({
   id: '/now',
   path: '/now',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProjectsCryptoRoute = ProjectsCryptoRouteImport.update({
+  id: '/projects/crypto',
+  path: '/projects/crypto',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ProjectsLlaccelRoute = ProjectsLlaccelRouteImport.update({
@@ -38,12 +44,14 @@ const ProjectsPihiveRoute = ProjectsPihiveRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/now': typeof NowRoute
+  '/projects/crypto': typeof ProjectsCryptoRoute
   '/projects/llaccel': typeof ProjectsLlaccelRoute
   '/projects/pihive': typeof ProjectsPihiveRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/now': typeof NowRoute
+  '/projects/crypto': typeof ProjectsCryptoRoute
   '/projects/llaccel': typeof ProjectsLlaccelRoute
   '/projects/pihive': typeof ProjectsPihiveRoute
 }
@@ -51,20 +59,30 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/now': typeof NowRoute
+  '/projects/crypto': typeof ProjectsCryptoRoute
   '/projects/llaccel': typeof ProjectsLlaccelRoute
   '/projects/pihive': typeof ProjectsPihiveRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/now' | '/projects/llaccel' | '/projects/pihive'
+  fullPaths:
+    '/' | '/now' | '/projects/crypto' | '/projects/llaccel' | '/projects/pihive'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/now' | '/projects/llaccel' | '/projects/pihive'
-  id: '__root__' | '/' | '/now' | '/projects/llaccel' | '/projects/pihive'
+  to:
+    '/' | '/now' | '/projects/crypto' | '/projects/llaccel' | '/projects/pihive'
+  id:
+    | '__root__'
+    | '/'
+    | '/now'
+    | '/projects/crypto'
+    | '/projects/llaccel'
+    | '/projects/pihive'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   NowRoute: typeof NowRoute
+  ProjectsCryptoRoute: typeof ProjectsCryptoRoute
   ProjectsLlaccelRoute: typeof ProjectsLlaccelRoute
   ProjectsPihiveRoute: typeof ProjectsPihiveRoute
 }
@@ -83,6 +101,13 @@ declare module '@tanstack/react-router' {
       path: '/now'
       fullPath: '/now'
       preLoaderRoute: typeof NowRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/projects/crypto': {
+      id: '/projects/crypto'
+      path: '/projects/crypto'
+      fullPath: '/projects/crypto'
+      preLoaderRoute: typeof ProjectsCryptoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/projects/llaccel': {
@@ -105,6 +130,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   NowRoute: NowRoute,
+  ProjectsCryptoRoute: ProjectsCryptoRoute,
   ProjectsLlaccelRoute: ProjectsLlaccelRoute,
   ProjectsPihiveRoute: ProjectsPihiveRoute,
 }

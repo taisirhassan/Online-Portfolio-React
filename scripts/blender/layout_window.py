@@ -1,11 +1,15 @@
-"""Cuts the part of the crypto chip's GDS that layout.py shows: merged outlines per layer, as JSON."""
+"""Cuts a patch of the crypto chip's GDS for layout.py or layout_layers.py: outlines per layer, as JSON.
+
+uv run --with gdstk layout_window.py tinytapeout.gds window.json [width height]
+"""
 
 import json
 import sys
 
 import gdstk
 
-LEFT, BOTTOM, WIDTH, HEIGHT = 285, 75, 84, 60  # micrometres
+CENTRE = (327, 105)  # micrometres
+SIZE = (84, 60)
 # Sky130's GDS layer and datatype numbers
 LAYERS = {
     "diff": (65, 20),
@@ -22,7 +26,9 @@ LAYERS = {
     "met4": (71, 20),
 }
 
-source, out = sys.argv[1:]
+source, out, *size = sys.argv[1:]
+WIDTH, HEIGHT = map(float, size or SIZE)
+LEFT, BOTTOM = CENTRE[0] - WIDTH / 2, CENTRE[1] - HEIGHT / 2
 cell = max(gdstk.read_gds(source).top_level(), key=lambda c: len(c.references))
 window = gdstk.rectangle((LEFT, BOTTOM), (LEFT + WIDTH, BOTTOM + HEIGHT))
 
