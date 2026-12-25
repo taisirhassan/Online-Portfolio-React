@@ -45,8 +45,9 @@ const FollowingStage = ({ on }: { on: boolean }) => {
 
 const Work = () => {
   // Narrow screens get a stage per role instead of the one that follows along. The page has both, as
-  // stills, and CSS shows one; only that one may go live, since a model can't be in two scenes
-  const wide = useMediaQuery('(min-width: 1024px)');
+  // stills, and CSS shows one; only that one may go live, since a model can't be in two scenes.
+  // Tailwind's `lg` in rem, so the two agree at any browser font size
+  const wide = useMediaQuery('(min-width: 64rem)');
   // The stage that was last asked to play; the others go back to their stills
   const [playing, setPlaying] = useState<CompanyId | null>(null);
   const ownStage = (exp: Experience, className: string, shown = true) => (

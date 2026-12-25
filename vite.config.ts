@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 
 import tailwindcss from '@tailwindcss/vite';
 import { tanstackRouter } from '@tanstack/router-plugin/vite';
@@ -13,22 +13,25 @@ const csp = readFileSync(new URL('./netlify.toml', import.meta.url), 'utf8').mat
 
 const build = new URL('./build/', import.meta.url);
 
-/** Makes `vp preview` answer addresses without a page the way Netlify does */
-const notFoundPage: Plugin = {
-  name: 'not-found-page',
-  configurePreviewServer: (server) => () => {
+const isFile = (path: string) =>
+  statSync(new URL(`.${path}`, build), { throwIfNoEntry: false })?.isFile() ?? false;
+
+/** Makes `vp preview` choose a file for each address the way Netlify does */
+const netlifyRouting: Plugin = {
+  name: 'netlify-routing',
+  configurePreviewServer: (server) => {
     server.middlewares.use((req, res, next) => {
-      // By now `url` points at the homepage for anything Vite doesn't know
-      const { pathname } = new URL(req.originalUrl ?? '/', 'http://localhost');
-      const path = pathname.replace(/\/$/, '');
-      if (!path || ['', '.html'].some((end) => existsSync(new URL(`.${path}${end}`, build)))) {
-        next();
+      const { pathname, search } = new URL(req.url ?? '/', 'http://localhost');
+      const page = pathname === '/' ? '/index.html' : `${pathname.replace(/\/$/, '')}.html`;
+      if (isFile(page)) req.url = page + search;
+      else if (!isFile(pathname)) {
+        res.statusCode = 404;
+        res.setHeader('Content-Type', 'text/html');
+        if (csp) res.setHeader('Content-Security-Policy', csp);
+        res.end(readFileSync(new URL('404.html', build)));
         return;
       }
-      res.statusCode = 404;
-      res.setHeader('Content-Type', 'text/html');
-      if (csp) res.setHeader('Content-Security-Policy', csp);
-      res.end(readFileSync(new URL('404.html', build)));
+      next();
     });
   },
 };
@@ -135,7 +138,7 @@ export default defineConfig({
     // the Rules of React without reporting them; oxlint's rules-of-hooks catches the common case
     react({ compiler: true }),
     tailwindcss(),
-    notFoundPage,
+    netlifyRouting,
   ]),
   server: {
     port: 3000,

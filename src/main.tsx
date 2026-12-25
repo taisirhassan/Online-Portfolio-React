@@ -26,9 +26,17 @@ const app = (
 
 if (page) {
   await router.load();
-  // Makes the router nest its Suspense boundaries the way it does when prerendering
-  router.ssr = { manifest: undefined };
-  hydrateRoot(rootEl, app);
+  // The router is less strict than the host about capitals and slashes. If it knows the page after
+  // all, go to its proper address. Only the root route matches an address nothing has
+  const known = page === '/404' && router.state.matches.at(1);
+  if (known) {
+    const { search, hash } = window.location;
+    window.location.replace(known.fullPath + search + hash);
+  } else {
+    // Makes the router nest its Suspense boundaries the way it does when prerendering
+    router.ssr = { manifest: undefined };
+    hydrateRoot(rootEl, app);
+  }
 } else {
   // Wait briefly for the font: swapping it in later rewraps the headline, which would shift the
   // page under anyone who followed a link to a section

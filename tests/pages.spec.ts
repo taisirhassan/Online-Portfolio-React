@@ -69,8 +69,11 @@ for (const [path, { title, description, card }] of Object.entries(PAGES)) {
 test.describe('an unknown address', () => {
   test.use({ expected: /status of 404/ });
   test('gets the not-found page, with a real 404', async ({ page }) => {
-    const response = await page.goto('/projects/nothing-here');
-    expect(response?.status()).toBe(404);
+    // The first is a folder of pages
+    for (const address of ['/projects', '/projects/nothing-here']) {
+      const response = await page.goto(address);
+      expect(response?.status()).toBe(404);
+    }
     await ready(page);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(
       'There’s nothing at this address.',
@@ -82,20 +85,28 @@ test.describe('an unknown address', () => {
   });
 });
 
-test('other addresses of a page settle on its own', async ({ page }) => {
-  await page.goto('/projects/pihive.html?ref=resume#contact');
-  await ready(page);
-  await expect(page).toHaveURL('/projects/pihive?ref=resume#contact');
-  await page.locator('footer').getByRole('link', { name: 'Now' }).click();
-  await expect(page).toHaveTitle(PAGES['/now'].title);
-  for (const tag of [
-    'title',
-    'link[rel=canonical]',
-    'meta[name=description]',
-    'meta[property="og:url"]',
-  ])
-    await expect(page.locator(`head ${tag}`)).toHaveCount(1);
-});
+for (const address of ['/projects/pihive/', '/projects/pihive.html', '/Projects/PiHive']) {
+  test.describe(address, () => {
+    // The host doesn't know the last one; the app does, and sends it on
+    test.use({ expected: /status of 404/ });
+    test('settles on the page’s own address', async ({ page }) => {
+      await page.goto(`${address}?ref=resume#contact`);
+      await expect(page).toHaveURL('/projects/pihive?ref=resume#contact');
+      await ready(page);
+      await expect(page).toHaveTitle(PAGES['/projects/pihive'].title);
+      await page.locator('footer').getByRole('link', { name: 'Now' }).click();
+      await expect(page).toHaveTitle(PAGES['/now'].title);
+      for (const tag of [
+        'title',
+        'link[rel=canonical]',
+        'meta[name=description]',
+        'meta[property="og:url"]',
+      ])
+        await expect(page.locator(`head ${tag}`)).toHaveCount(1);
+      await expect(page.locator('head meta[name=robots]')).toHaveCount(0);
+    });
+  });
+}
 
 test.describe('without JavaScript', () => {
   test.use({ javaScriptEnabled: false });
