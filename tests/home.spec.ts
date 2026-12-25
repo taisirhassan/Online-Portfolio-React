@@ -19,6 +19,42 @@ test('the model beside the roles follows along', async ({ page }) => {
   }
 });
 
+test('objects in the line-up come to life under the pointer, and can be dragged', async ({
+  page,
+}) => {
+  // Then nothing moves unless it's dragged
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  await ready(page);
+  const lineup = page.getByRole('list', { name: 'What I’ve worked on' });
+  const canvas = page.locator('#top canvas');
+  await expect(canvas).toHaveCount(0);
+
+  const vault = lineup.getByRole('link', { name: 'BitGo' });
+  await vault.hover();
+  // The cursor changes once the model has taken over from its still. Slow without a GPU
+  await expect(vault).toHaveCSS('cursor', 'grab', { timeout: 25_000 });
+  await expect(vault.locator('img')).toHaveCSS('opacity', '0');
+
+  // Letting go after a drag stays here
+  const { x, y, width, height } = (await vault.boundingBox())!;
+  const before = await canvas.screenshot();
+  await page.mouse.down();
+  await page.mouse.move(x + width / 2 + 120, y + height / 2, { steps: 8 });
+  await expect.poll(async () => (await canvas.screenshot()).equals(before)).toBe(false);
+  await page.mouse.up();
+  await expect(page).toHaveURL('/');
+
+  // One viewer serves the whole row, and a plain click still follows the link
+  const rocket = lineup.getByRole('link', { name: 'Waterloo Rocketry' });
+  await rocket.hover();
+  await expect(rocket).toHaveCSS('cursor', 'grab', { timeout: 25_000 });
+  await expect(canvas).toHaveCount(1);
+  await expect(vault.locator('img')).not.toHaveCSS('opacity', '0');
+  await rocket.click();
+  await expect(page).toHaveURL('/#rocketry');
+});
+
 test('models survive the window being resized', async ({ page }) => {
   await page.goto('/');
   await ready(page);

@@ -17,9 +17,24 @@ const SWAY = 4.5;
 /** How long a new model stands still before its animation starts, in seconds */
 const BEAT = 0.5;
 
+/** A copy of a model in its first pose. A 3D object can only be in one scene at a time, so viewers
+    can't share it. The heavy parts, its shapes and materials, aren't copied */
+const useCopy = (model: ModelName) => {
+  const { scene, animations } = useModel(model);
+  const copy = useMemo(() => {
+    const own = scene.clone();
+    own.traverse((object) => {
+      object.castShadow = true;
+      object.receiveShadow = true;
+    });
+    return own;
+  }, [scene]);
+  return { scene: copy, animations };
+};
+
 /** The model's animation. It starts and ends on the pose in the still, and some stop partway, with
     a door open say, until they're told to carry on */
-const useClip = ({ scene, animations }: ReturnType<typeof useModel>) =>
+const useClip = ({ scene, animations }: ReturnType<typeof useCopy>) =>
   useMemo(() => {
     const clip = animations[0];
     if (!clip) return null;
@@ -43,9 +58,8 @@ interface ModelProps {
 }
 
 const Model = ({ model, angle, plays, onReady }: ModelProps) => {
-  const gltf = useModel(model);
-  const { scene } = gltf;
-  const clip = useClip(gltf);
+  const { scene, animations } = useCopy(model);
+  const clip = useClip({ scene, animations });
   const canvas = useThree((state) => state.gl.domElement);
   const invalidate = useThree((state) => state.invalidate);
   const reduceMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
@@ -74,13 +88,7 @@ const Model = ({ model, angle, plays, onReady }: ModelProps) => {
     clip.show(time.current);
   }, [clip, plays]);
 
-  useEffect(() => {
-    scene.traverse((object) => {
-      object.castShadow = true;
-      object.receiveShadow = true;
-    });
-    onReady(model);
-  }, [scene, model, onReady]);
+  useEffect(() => onReady(model), [model, onReady]);
 
   // If the browser takes the WebGL context away, fail over to the still. A restored context would
   // have lost its lighting, so the next model starts a fresh one instead
@@ -172,8 +180,10 @@ const Studio = () => (
 
 interface ModelViewerProps {
   model: ModelName;
+  /** Changing it starts the model again from the front */
+  visit?: number;
   /** Fetched ahead of time, for the role further down the page */
-  next: ModelName | undefined;
+  next?: ModelName | undefined;
   /** How far the visitor has turned it, in radians */
   angle: number;
   /** How many times its animation has been set off */
@@ -184,7 +194,15 @@ interface ModelViewerProps {
 }
 
 /** The live version of a still */
-const ModelViewer = ({ model, next, angle, plays, visible, onReady }: ModelViewerProps) => {
+const ModelViewer = ({
+  model,
+  visit = 0,
+  next,
+  angle,
+  plays,
+  visible,
+  onReady,
+}: ModelViewerProps) => {
   useEffect(() => {
     if (next) useGLTF.preload(url(next), false, false);
   }, [next]);
@@ -197,10 +215,18 @@ const ModelViewer = ({ model, next, angle, plays, visible, onReady }: ModelViewe
       camera={{ position: [0, 2.35, 8.6], fov: 18.5, near: 4, far: 16 }}
       gl={{ alpha: true, antialias: true, toneMapping: THREE.NeutralToneMapping }}
       onCreated={({ camera }) => camera.lookAt(0, 0.92, 0)}
+      // What it's placed on handles the pointer
+      style={{ pointerEvents: 'none' }}
     >
       <Studio />
       <Suspense fallback={null}>
-        <Model key={model} model={model} angle={angle} plays={plays} onReady={onReady} />
+        <Model
+          key={`${model} ${visit}`}
+          model={model}
+          angle={angle}
+          plays={plays}
+          onReady={onReady}
+        />
         <ContactShadows opacity={0.6} scale={6} blur={3} far={1.8} resolution={512} />
       </Suspense>
     </Canvas>
