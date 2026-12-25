@@ -2,20 +2,26 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://taisirhassan.netlify.app/</loc>
-    <lastmod>2024-01-15</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>1.0</priority>
+    <lastmod>2026-12-25</lastmod>
   </url>
   <url>
     <loc>https://taisirhassan.netlify.app/now</loc>
-    <lastmod>2024-01-15</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <lastmod>2026-12-25</lastmod>
   </url>
   <url>
-    <loc>https://taisirhassan.netlify.app/Taisir-Resume.pdf</loc>
-    <lastmod>2024-01-15</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.9</priority>
+    <loc>https://taisirhassan.netlify.app/projects/llaccel</loc>
+    <lastmod>2026-12-25</lastmod>
   </url>
-</urlset> 
+  <url>
+    <loc>https://taisirhassan.netlify.app/projects/pihive</loc>
+    <lastmod>2026-12-25</lastmod>
+  </url>
+  <url>
+    <loc>https://taisirhassan.netlify.app/Taisir-Hassan-Resume-Software.pdf</loc>
+    <lastmod>2026-10-03</lastmod>
+  </url>
+  <url>
+    <loc>https://taisirhassan.netlify.app/Taisir-Hassan-Resume-Hardware.pdf</loc>
+    <lastmod>2026-10-03</lastmod>
+  </url>
+</urlset>

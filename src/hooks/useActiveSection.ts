@@ -1,0 +1,45 @@
+import { useEffect, useState } from 'react';
+
+const sectionInView = (ids: readonly string[]) => {
+  const { scrollY, innerHeight } = window;
+  // The last section can be too short to reach the reading line, so the end of the page counts
+  const atEnd = scrollY > 0 && scrollY + innerHeight >= document.documentElement.scrollHeight - 2;
+  if (atEnd) return ids.at(-1) ?? null;
+  const line = innerHeight * 0.45;
+  return (
+    ids.findLast((id) => {
+      const el = document.getElementById(id);
+      return el !== null && el.getBoundingClientRect().top <= line;
+    }) ?? null
+  );
+};
+
+/**
+ * Scroll-spy: the id of the last element whose top has passed a line just above the middle of the
+ * viewport, or null above the first one. Elements are looked up on every scroll, so it doesn't
+ * matter if they mount later. `ids` should be a stable (module-level) array
+ */
+export const useActiveSection = (ids: readonly string[], enabled = true) => {
+  const [active, setActive] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!enabled) return;
+    let frame = 0;
+    const update = () => {
+      frame ||= requestAnimationFrame(() => {
+        frame = 0;
+        setActive(sectionInView(ids));
+      });
+    };
+    update();
+    window.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('scroll', update);
+      window.removeEventListener('resize', update);
+    };
+  }, [ids, enabled]);
+
+  return enabled ? active : null;
+};

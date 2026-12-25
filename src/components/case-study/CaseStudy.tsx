@@ -1,0 +1,87 @@
+import { Link } from '@tanstack/react-router';
+import { ArrowLeft, ArrowRight, ArrowUpRight, Trophy } from 'lucide-react';
+import type { ReactNode } from 'react';
+
+import SectionLink from '#/components/SectionLink.tsx';
+import SiteFooter from '#/components/SiteFooter.tsx';
+import { button } from '#/components/ui/button.ts';
+import { SITE_URL } from '#/constants.ts';
+import { PROJECTS, type Project } from '#/data/projects.ts';
+
+interface CaseStudyProps {
+  /** Id of the project this page is about */
+  id: Project['id'];
+  /** What it is, in a sentence or two */
+  lead: string;
+  /** Sits beside the title */
+  figure: ReactNode;
+  children: ReactNode;
+}
+
+/** A project's own page */
+const CaseStudy = ({ id, lead, figure, children }: CaseStudyProps) => {
+  const project = PROJECTS.find((p) => p.id === id)!;
+  const other = PROJECTS.find((p) => p.page && p.id !== id);
+
+  return (
+    <>
+      <title>{`${project.title} | Taisir Hassan`}</title>
+      <link rel="canonical" href={`${SITE_URL}${project.page ?? '/'}`} />
+      <main id="main" className="mx-auto max-w-page px-gutter pt-8">
+        <SectionLink to="projects" className={button()}>
+          <ArrowLeft size={17} aria-hidden="true" /> All projects
+        </SectionLink>
+        <header className="mt-10 mb-[clamp(56px,8vw,104px)] items-center gap-x-16 lg:grid lg:grid-cols-2">
+          <div>
+            <h1 className="type-hero">{project.title}</h1>
+            {project.award && (
+              <p className="mt-4 flex items-center gap-2 font-medium">
+                <Trophy size={17} aria-hidden="true" /> {project.award}
+              </p>
+            )}
+            <p className="mt-5 max-w-[44ch] text-[1.25rem] leading-[1.45]">{lead}</p>
+            <p className="mt-4 text-soft">{project.stack.join(', ')}</p>
+            <a
+              href={project.repo}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={button({ tone: 'solid', class: 'mt-7' })}
+            >
+              Source code <ArrowUpRight size={17} aria-hidden="true" />
+              <span className="sr-only">, opens in a new tab</span>
+            </a>
+          </div>
+          <div className="max-lg:mt-10">{figure}</div>
+        </header>
+        {children}
+        {other?.page && (
+          <Link
+            to={other.page}
+            className="group flex items-center justify-between gap-6 border-t border-line pt-8"
+          >
+            <span>
+              <span className="block text-soft">Next project</span>
+              <span className="type-title">{other.title}</span>
+            </span>
+            <ArrowRight
+              size={32}
+              aria-hidden="true"
+              className="shrink-0 transition-transform duration-300 group-hover:translate-x-1.5"
+            />
+          </Link>
+        )}
+      </main>
+      <SiteFooter />
+    </>
+  );
+};
+
+/** One part of the story: its heading on the left, the rest beside it */
+export const Part = ({ title, children }: { title: string; children: ReactNode }) => (
+  <section className="gap-x-16 border-t border-line pt-8 pb-[clamp(56px,8vw,104px)] lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,2.2fr)]">
+    <h2 className="type-heading max-lg:mb-5">{title}</h2>
+    <div className="flex flex-col gap-5 [&>p]:max-w-[64ch]">{children}</div>
+  </section>
+);
+
+export default CaseStudy;
