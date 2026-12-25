@@ -114,8 +114,9 @@ const ChipLayers = () => {
             <div
               id={step.id}
               className={cn(
-                // A link to a step puts it below the chip, or level with the middle of it
-                'scroll-mt-[calc(min(17vw,12dvh)+min(67vw,38dvh,67dvh-167px)+1.5rem)] transition-opacity duration-500 side:scroll-mt-[25dvh]',
+                // A link to a step puts it below the chip, or level with the middle of it. Short windows
+                // have it higher, to fit all of the text
+                'scroll-mt-[min(min(17vw,12dvh)+min(67vw,38dvh,67dvh-167px)+1.5rem,100dvh-246px)] transition-opacity duration-500 side:scroll-mt-[clamp(-10px,50dvh-178px,25dvh)]',
                 active !== null && active !== step.id && 'opacity-65',
               )}
             >

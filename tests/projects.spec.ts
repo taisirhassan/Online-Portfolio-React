@@ -65,6 +65,8 @@ for (const [name, viewport] of Object.entries({
   'phone on its side': { width: 844, height: 390 },
   'short window': { width: 650, height: 700 },
   'very small phone': { width: 320, height: 480 },
+  'tiny window': { width: 320, height: 400 },
+  'tiny window on its side': { width: 480, height: 400 },
 })) {
   test.describe(`Crypto chip, ${name}`, () => {
     test.use({ viewport, contextOptions: { reducedMotion: 'reduce' } });
