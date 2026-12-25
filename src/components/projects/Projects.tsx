@@ -50,7 +50,7 @@ const ReadMore = ({ project }: { project: Project }) =>
 
 const picture = (name: string, alt: string, className?: string) => (
   <img
-    src={`/projects/${name}.webp`}
+    src={`/media/${name}.webp`}
     alt={alt}
     loading="lazy"
     decoding="async"

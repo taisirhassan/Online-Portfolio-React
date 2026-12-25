@@ -40,7 +40,7 @@ for = "/renders/*"
 Cache-Control = "public, max-age=86400, stale-while-revalidate=604800"
 
 [[headers]]
-for = "/projects/*"
+for = "/media/*"
 [headers.values]
 Cache-Control = "public, max-age=86400, stale-while-revalidate=604800"
 
@@ -71,24 +71,4 @@ from = "/Taisir-Resume.pdf"
 to = "/Taisir-Hassan-Resume-Software.pdf"
 status = 301
 
-# Client-side routes. Add new ones here
-[[redirects]]
-from = "/now"
-to = "/index.html"
-status = 200
-
-[[redirects]]
-from = "/projects/llaccel"
-to = "/index.html"
-status = 200
-
-[[redirects]]
-from = "/projects/pihive"
-to = "/index.html"
-status = 200
-
-# Anything else gets the app's not-found page, with a real 404 status
-[[redirects]]
-from = "/*"
-to = "/index.html"
-status = 404
+# Pages need no rules: the build writes a file for each, and 404.html for everything else

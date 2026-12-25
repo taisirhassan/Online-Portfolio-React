@@ -25,6 +25,8 @@ const THEME_COLOR: Record<Theme, string> = { dark: '#26292e', light: '#e6e8eb' }
 
 // try/catch helpers live outside components so React Compiler can optimize them
 const readChoice = (): Theme | null => {
+  // Prerendering
+  if (typeof document === 'undefined') return null;
   try {
     const stored = localStorage.getItem(STORAGE_KEY);
     return stored === 'dark' || stored === 'light' ? stored : null;

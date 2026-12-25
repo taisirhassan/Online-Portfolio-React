@@ -27,7 +27,7 @@ interface SiteHeaderProps {
 }
 
 const SiteHeader = ({ onOpenTerminal }: SiteHeaderProps) => {
-  const { theme, toggleTheme } = useTheme();
+  const { toggleTheme } = useTheme();
   const isHome = useLocation({ select: (location) => location.pathname === '/' });
   // Above the first section (the hero) nothing is active
   const activeSection = useActiveSection(sectionIds, isHome);
@@ -69,17 +69,16 @@ const SiteHeader = ({ onOpenTerminal }: SiteHeaderProps) => {
         >
           <SquareTerminal size={19} aria-hidden="true" />
         </button>
-        <button
-          type="button"
-          className={cn(iconButton, '-mr-3')}
-          onClick={toggleTheme}
-          aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
-        >
-          {theme === 'dark' ? (
+        <button type="button" className={cn(iconButton, '-mr-3')} onClick={toggleTheme}>
+          {/* CSS picks one, because the page is prerendered before anyone's theme is known */}
+          <span className="not-[[data-theme=dark]_&]:hidden">
             <Sun size={19} aria-hidden="true" />
-          ) : (
+            <span className="sr-only">Switch to light theme</span>
+          </span>
+          <span className="[[data-theme=dark]_&]:hidden">
             <Moon size={19} aria-hidden="true" />
-          )}
+            <span className="sr-only">Switch to dark theme</span>
+          </span>
         </button>
       </div>
     </header>

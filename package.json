@@ -8,7 +8,7 @@
   },
   "scripts": {
     "dev": "vp dev",
-    "build": "tsc -b && vp build",
+    "build": "tsc -b && vp build && node scripts/prerender.ts",
     "preview": "vp preview",
     "typecheck": "tsc -b",
     "lint": "vp lint",
@@ -16,6 +16,7 @@
     "knip": "knip",
     "assets": "node scripts/brand-assets.ts",
     "models": "node scripts/models.ts",
+    "test": "playwright test",
     "check": "vp check && knip && node scripts/check-csp.ts && node scripts/check-compiler.ts"
   },
   "dependencies": {
@@ -31,9 +32,11 @@
     "three": "^0.188.0"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@gltf-transform/core": "^4.5.1",
     "@gltf-transform/extensions": "^4.5.1",
     "@gltf-transform/functions": "^4.5.1",
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/vite": "^4.3.5",
     "@tanstack/router-plugin": "^1.170.3",
     "@types/node": "^26.6.12",

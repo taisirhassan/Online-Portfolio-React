@@ -4,6 +4,9 @@
 # production build
 /build
 
+# Playwright's report on CI
+/test-report
+
 # TanStack Router plugin cache (src/routeTree.gen.ts stays tracked: `tsc -b` runs before Vite generates it)
 /.tanstack
 

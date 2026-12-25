@@ -6,7 +6,7 @@ Every shape comes from the GDS its public repo builds. Cut a window out of it, r
   curl -LO https://uw-asic.github.io/Crypto-Digital-Top/tinytapeout.gds
   uv run --with gdstk scripts/blender/layout_window.py tinytapeout.gds window.json
   blender -b --factory-startup -P scripts/blender/layout.py -- window.json frames/
-  blender -b --factory-startup -P scripts/blender/layout_encode.py -- frames/ public/projects
+  blender -b --factory-startup -P scripts/blender/layout_encode.py -- frames/ public/media
 """
 
 import json

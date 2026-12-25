@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 
 // 19 frames read off the chip's VGA pins in simulation, stacked top to bottom. Each one is the
 // middle of the last at twice the zoom
-const FRAMES = '/projects/mandelbrot.webp';
+const FRAMES = '/media/mandelbrot.webp';
 const STEPS = 18;
 const WIDTH = 320;
 const HEIGHT = 240;

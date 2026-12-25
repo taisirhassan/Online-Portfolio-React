@@ -2,7 +2,7 @@ import { Pause, Play } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
 interface ClipProps {
-  /** Name shared by the video and its poster in public/projects */
+  /** Name shared by the video and its poster in public/media */
   name: string;
   alt: string;
 }
@@ -45,8 +45,8 @@ const Clip = ({ name, alt }: ClipProps) => {
     <div className="relative size-full">
       <video
         ref={video}
-        src={`/projects/${name}.mp4`}
-        poster={`/projects/${name}.webp`}
+        src={`/media/${name}.mp4`}
+        poster={`/media/${name}.webp`}
         aria-label={alt}
         muted
         playsInline

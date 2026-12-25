@@ -11,7 +11,7 @@ const chip: [Shot] = [{ model: 'chip', alt: 'A chip package with its lid off' }]
 
 const LlaccelPage = () => (
   <CaseStudy
-    id="llaccel"
+    path="/projects/llaccel"
     lead="I designed a chip for language models and wrote a compiler for it in C++ with MLIR. I’ve only run the chip in simulation so far."
     figure={
       <ModelStage

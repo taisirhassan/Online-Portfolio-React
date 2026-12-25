@@ -76,7 +76,6 @@ const Failover = () => {
               <button
                 type="button"
                 aria-pressed={!off}
-                aria-label={`Pi ${pi}, plugged in`}
                 onClick={() => toggle(pi)}
                 className={cn(
                   'relative flex h-32 w-full flex-col items-start overflow-clip rounded-lg border bg-paper p-2 text-left transition-colors hover:border-ink',
@@ -91,6 +90,7 @@ const Failover = () => {
                 />
                 <span className={cn('relative block font-medium', off && 'text-soft')}>
                   Pi {pi}
+                  <span className="sr-only">, plugged in,</span>
                 </span>
                 <span className="relative block text-[0.9rem] text-soft">
                   {off ? 'off' : share ? `1/${size}` : size ? 'spare' : 'idle'}

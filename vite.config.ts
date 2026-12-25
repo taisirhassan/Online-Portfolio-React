@@ -89,6 +89,13 @@ export default defineConfig({
           'react/only-export-components': 'off',
         },
       },
+      {
+        // A test is a list of steps, and each waits for the one before
+        files: ['tests/**'],
+        rules: {
+          'no-await-in-loop': 'off',
+        },
+      },
     ],
     jsPlugins: [
       {
@@ -116,6 +123,8 @@ export default defineConfig({
   },
   build: {
     outDir: 'build',
+    // Read and removed by scripts/prerender.ts
+    manifest: true,
     // The lazily loaded three.js scene chunk is ~1 MB on its own; that's expected
     chunkSizeWarningLimit: 1500,
   },

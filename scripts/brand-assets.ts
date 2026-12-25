@@ -116,7 +116,7 @@ await Promise.all([
   writeFile(out('icon-512.png'), icon512),
   writeFile(out('icon-maskable-512.png'), maskable),
   writeFile(out('apple-touch-icon.png'), appleTouch),
-  writeFile(out('og-image.png'), og),
+  writeFile(out('cards/home.png'), og),
 ]);
 
 console.log('Wrote favicon.svg, icon-192/512, icon-maskable-512, apple-touch-icon, og-image');

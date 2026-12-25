@@ -9,4 +9,6 @@ export const useMediaQuery = (query: string) =>
       return () => list.removeEventListener('change', onChange);
     },
     () => window.matchMedia(query).matches,
+    // Prerendered pages are the same for everyone, so this only settles once the page is live
+    () => false,
   );

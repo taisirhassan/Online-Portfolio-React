@@ -1,9 +1,11 @@
+import type { PagePath } from '#/pages.ts';
+
 export type Track = 'software' | 'hardware';
 
 export type Media =
-  /** A 4:3 picture in public/projects; `dark` replaces it on the dark theme */
+  /** A 4:3 picture in public/media; `dark` replaces it on the dark theme */
   | { kind: 'image'; src: string; dark?: string; alt: string }
-  /** public/projects/<name>.mp4, with a .webp of its first frame */
+  /** public/media/<name>.mp4, with a .webp of its first frame */
   | { kind: 'video'; name: string; alt: string }
   /** The Mandelbrot chip's own frames, to zoom through */
   | { kind: 'zoom' }
@@ -18,7 +20,7 @@ export interface Project {
   tracks: Track[];
   repo?: string;
   /** Its own page, when there's more to tell */
-  page?: '/projects/llaccel' | '/projects/pihive';
+  page?: Extract<PagePath, `/projects/${string}`>;
   award?: string;
   /** Projects with a picture are shown large; the rest go in the list below them */
   media?: Media;

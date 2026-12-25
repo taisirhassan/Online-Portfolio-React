@@ -3,7 +3,6 @@ import { useState } from 'react';
 import Section from '#/components/Section.tsx';
 import { experiences, type CompanyId, type Experience } from '#/data/experiences.ts';
 import { useActiveSection } from '#/hooks/useActiveSection.ts';
-import { useMediaQuery } from '#/hooks/useMediaQuery.ts';
 
 import CompanyLogo from './CompanyLogo.tsx';
 import ModelStage from './ModelStage.tsx';
@@ -38,14 +37,12 @@ const FollowingStage = () => {
       next={main[index + 1]?.shots[0].model}
       on
       sizes="45vw"
-      className="sticky top-[max(72px,calc(50dvh-min(44dvh,21vw)))] self-start"
+      className="sticky top-[max(72px,calc(50dvh-min(44dvh,21vw)))] self-start max-lg:hidden"
     />
   );
 };
 
 const Work = () => {
-  // Narrow screens get a stage per role instead of the one that follows along
-  const wide = useMediaQuery('(min-width: 1024px)');
   // The stage that was last asked to play; the others go back to their stills
   const [playing, setPlaying] = useState<CompanyId | null>(null);
   const ownStage = (exp: Experience, className: string) => (
@@ -61,7 +58,8 @@ const Work = () => {
   return (
     <Section id="work" title="Experience">
       <div className="lg:grid lg:grid-cols-2 lg:gap-x-16">
-        {wide && <FollowingStage />}
+        {/* Narrow screens get a stage per role instead of the one that follows along */}
+        <FollowingStage />
         <ol>
           {main.map((exp) => (
             <li
@@ -69,7 +67,7 @@ const Work = () => {
               id={exp.id}
               className="flex flex-col justify-center py-10 not-first:border-t not-first:border-line lg:min-h-[54dvh] lg:border-0! lg:py-14"
             >
-              {!wide && ownStage(exp, 'mx-auto -mt-6 mb-8 w-full max-w-[280px]')}
+              {ownStage(exp, 'mx-auto -mt-6 mb-8 w-full max-w-[280px] lg:hidden')}
               <Heading exp={exp} />
               {exp.result && (
                 <p className="mt-6 flex flex-wrap items-baseline gap-x-3">

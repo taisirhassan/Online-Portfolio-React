@@ -25,11 +25,16 @@ const quipFor = (hour: number): string => {
 
 /** "It's 8:05 pm in Waterloo", kept current */
 const LocalTime = () => {
-  const [now, setNow] = useState(() => new Date());
+  const [now, setNow] = useState<Date | null>(null);
   useEffect(() => {
-    const id = setInterval(() => setNow(new Date()), 15_000);
+    const tick = () => setNow(new Date());
+    tick();
+    const id = setInterval(tick, 15_000);
     return () => clearInterval(id);
   }, []);
+
+  // The prerendered page can't know the time; this holds its place
+  if (!now) return <p>&nbsp;</p>;
 
   return (
     <p className="text-soft">

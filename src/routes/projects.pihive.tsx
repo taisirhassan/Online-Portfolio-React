@@ -9,15 +9,17 @@ const alt =
 
 const Dashboard = () => (
   <div className="overflow-clip rounded-2xl">
+    {/* Lazy, so the browser skips the one that's hidden */}
     <img
-      src="/projects/pihive-full-light.webp"
+      src="/media/pihive-full-light.webp"
       alt={alt}
       width={1920}
       height={1200}
+      loading="lazy"
       className="w-full [[data-theme=dark]_&]:hidden"
     />
     <img
-      src="/projects/pihive-full-dark.webp"
+      src="/media/pihive-full-dark.webp"
       alt={alt}
       width={1920}
       height={1200}
@@ -43,7 +45,7 @@ const reasons = [
 
 const PiHivePage = () => (
   <CaseStudy
-    id="pihive"
+    path="/projects/pihive"
     lead="Over a weekend, four of us built a cluster of eight Raspberry Pis to run models too big for a single Pi. I built the dashboard and wrote most of the code that routes requests and handles failures."
     figure={<Dashboard />}
   >

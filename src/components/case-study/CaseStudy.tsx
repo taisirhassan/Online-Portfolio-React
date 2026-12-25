@@ -2,15 +2,16 @@ import { Link } from '@tanstack/react-router';
 import { ArrowLeft, ArrowRight, ArrowUpRight, Trophy } from 'lucide-react';
 import type { ReactNode } from 'react';
 
+import PageHead from '#/components/PageHead.tsx';
 import SectionLink from '#/components/SectionLink.tsx';
 import SiteFooter from '#/components/SiteFooter.tsx';
 import { button } from '#/components/ui/button.ts';
-import { SITE_URL } from '#/constants.ts';
-import { PROJECTS, type Project } from '#/data/projects.ts';
+import { PROJECTS } from '#/data/projects.ts';
+import type { PagePath } from '#/pages.ts';
 
 interface CaseStudyProps {
-  /** Id of the project this page is about */
-  id: Project['id'];
+  /** Address of this page, from src/data/projects.ts */
+  path: PagePath;
   /** What it is, in a sentence or two */
   lead: string;
   /** Sits beside the title */
@@ -19,14 +20,15 @@ interface CaseStudyProps {
 }
 
 /** A project's own page */
-const CaseStudy = ({ id, lead, figure, children }: CaseStudyProps) => {
-  const project = PROJECTS.find((p) => p.id === id)!;
-  const other = PROJECTS.find((p) => p.page && p.id !== id);
+const CaseStudy = ({ path, lead, figure, children }: CaseStudyProps) => {
+  const withPages = PROJECTS.filter((p) => p.page);
+  const index = withPages.findIndex((p) => p.page === path);
+  const project = withPages[index]!;
+  const next = withPages[(index + 1) % withPages.length];
 
   return (
     <>
-      <title>{`${project.title} | Taisir Hassan`}</title>
-      <link rel="canonical" href={`${SITE_URL}${project.page ?? '/'}`} />
+      <PageHead path={path} />
       <main id="main" className="mx-auto max-w-page px-gutter pt-8">
         <SectionLink to="projects" className={button()}>
           <ArrowLeft size={17} aria-hidden="true" /> All projects
@@ -54,14 +56,14 @@ const CaseStudy = ({ id, lead, figure, children }: CaseStudyProps) => {
           <div className="max-lg:mt-10">{figure}</div>
         </header>
         {children}
-        {other?.page && (
+        {next?.page && (
           <Link
-            to={other.page}
+            to={next.page}
             className="group flex items-center justify-between gap-6 border-t border-line pt-8"
           >
             <span>
               <span className="block text-soft">Next project</span>
-              <span className="type-title">{other.title}</span>
+              <span className="type-title">{next.title}</span>
             </span>
             <ArrowRight
               size={32}
