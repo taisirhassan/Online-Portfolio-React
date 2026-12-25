@@ -82,22 +82,28 @@ const LineUp = ({ active, point }: LineUpProps) => {
     };
   }, [canTurn, active]);
 
-  const live = active !== null && visit?.model === active && visit.id === ready;
+  const live = canTurn && active !== null && visit?.model === active && visit.id === ready;
 
-  const drag = useRef({ x: 0, moved: 0 });
+  // Where the mouse went down on a live object, where it was last, and whether it has gone far enough
+  // to be a drag
+  const drag = useRef<{ from: [number, number]; x: number; far: boolean } | null>(null);
   const startDrag = (e: PointerEvent<HTMLAnchorElement>) => {
-    drag.current = { x: e.clientX, moved: 0 };
-    if (live && e.button === 0) e.currentTarget.setPointerCapture(e.pointerId);
+    drag.current = null;
+    if (!live || e.button !== 0 || e.pointerType === 'touch') return;
+    drag.current = { from: [e.clientX, e.clientY], x: e.clientX, far: false };
+    e.currentTarget.setPointerCapture(e.pointerId);
   };
   const turn = (e: PointerEvent<HTMLAnchorElement>) => {
-    if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
-    const by = e.clientX - drag.current.x;
-    drag.current = { x: e.clientX, moved: drag.current.moved + Math.abs(by) };
+    if (!drag.current || !e.currentTarget.hasPointerCapture(e.pointerId)) return;
+    const { from, x, far } = drag.current;
+    const by = e.clientX - x;
+    const distance = Math.hypot(e.clientX - from[0], e.clientY - from[1]);
+    drag.current = { from, x: e.clientX, far: far || distance > SLOP };
     setVisit((last) => last && { ...last, angle: last.angle + by * 0.01 });
   };
   const skipAfterDrag = (e: MouseEvent) => {
-    if (drag.current.moved <= SLOP) return;
-    drag.current.moved = 0;
+    // Pressing Enter clicks too, without a pointer
+    if (!drag.current?.far || e.detail === 0) return;
     e.preventDefault();
     e.stopPropagation();
   };
@@ -122,6 +128,9 @@ const LineUp = ({ active, point }: LineUpProps) => {
                 {...point(model)}
                 onPointerDown={startDrag}
                 onPointerMove={turn}
+                onPointerCancel={() => {
+                  drag.current = null;
+                }}
                 draggable={false}
                 className={cn(
                   'absolute inset-x-0 bottom-0 flex animate-set-down items-end justify-center select-none',
@@ -155,7 +164,7 @@ const LineUp = ({ active, point }: LineUpProps) => {
             </li>
           ))}
         </ul>
-        {visit && (
+        {canTurn && visit && (
           // Lies exactly over the enlarged still, which grows from a point 82% of the way down
           <div
             aria-hidden="true"

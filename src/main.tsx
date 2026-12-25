@@ -24,8 +24,12 @@ const app = (
   </StrictMode>
 );
 
+await router.load();
+// Crossfade between pages with the browser's View Transitions API. Not on the first one: it has
+// nothing to fade from, and a fade swallows any clicks while it runs
+router.options.defaultViewTransition = true;
+
 if (page) {
-  await router.load();
   // The router is less strict than the host about capitals and slashes. If it knows the page after
   // all, go to its proper address. An address with too much on the end matches too, but fails
   const known = router.state.matches.at(1);

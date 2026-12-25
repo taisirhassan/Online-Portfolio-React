@@ -60,7 +60,6 @@ interface ModelProps {
 const Model = ({ model, angle, plays, onReady }: ModelProps) => {
   const { scene, animations } = useCopy(model);
   const clip = useClip({ scene, animations });
-  const canvas = useThree((state) => state.gl.domElement);
   const invalidate = useThree((state) => state.invalidate);
   const reduceMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
   const group = useRef<THREE.Group>(null);
@@ -89,16 +88,6 @@ const Model = ({ model, angle, plays, onReady }: ModelProps) => {
   }, [clip, plays]);
 
   useEffect(() => onReady(model), [model, onReady]);
-
-  // If the browser takes the WebGL context away, fail over to the still. A restored context would
-  // have lost its lighting, so the next model starts a fresh one instead
-  const [lost, setLost] = useState(false);
-  if (lost) throw new Error('WebGL context lost');
-  useEffect(() => {
-    const onLost = () => setLost(true);
-    canvas.addEventListener('webglcontextlost', onLost);
-    return () => canvas.removeEventListener('webglcontextlost', onLost);
-  }, [canvas]);
 
   // Frames are only drawn on demand: ask for one after every render, so a new angle shows
   useEffect(() => invalidate());
@@ -136,6 +125,20 @@ const Model = ({ model, angle, plays, onReady }: ModelProps) => {
       <primitive object={scene} />
     </group>
   );
+};
+
+/** If the browser takes the WebGL context away, fail over to the still. A restored context would have
+    lost its lighting, so the next model starts a fresh one instead */
+const ContextGuard = () => {
+  const canvas = useThree((state) => state.gl.domElement);
+  const [lost, setLost] = useState(false);
+  if (lost) throw new Error('WebGL context lost');
+  useEffect(() => {
+    const onLost = () => setLost(true);
+    canvas.addEventListener('webglcontextlost', onLost);
+    return () => canvas.removeEventListener('webglcontextlost', onLost);
+  }, [canvas]);
+  return null;
 };
 
 // Same camera, softboxes and tone curve as scripts/blender/build.py (Blender's x, y, z is x, -z, y
@@ -219,6 +222,7 @@ const ModelViewer = ({
       style={{ pointerEvents: 'none' }}
     >
       <Studio />
+      <ContextGuard />
       <Suspense fallback={null}>
         <Model
           key={`${model} ${visit}`}

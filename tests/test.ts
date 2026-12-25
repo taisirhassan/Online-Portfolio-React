@@ -10,7 +10,8 @@ export const test = base.extend<{ expected: RegExp | null; quiet: undefined }>({
       const problems: string[] = [];
       page.on('pageerror', (error) => {
         // The browser gave up on a crossfade; the new page is shown without one
-        if (!/Transition was (aborted|skipped)/.test(error.message)) problems.push(String(error));
+        if (/Transition was (aborted|skipped)/.test(error.message)) return;
+        if (!expected?.test(error.message)) problems.push(String(error));
       });
       page.on('console', (message) => {
         const text = message.text();

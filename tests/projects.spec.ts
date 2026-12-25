@@ -170,13 +170,16 @@ test('Mandelbrot chip: the page draws, zooms, moves and changes format', async (
   await shows(view);
   await expect(fact('Est. time')).toHaveText('1.3 s');
 
-  // A quarter of the way in from the top left, on the middle of a point
+  // The middle of a point that whole pixels would miss
+  const [column, row] = [58, 49];
   const box = (await explorer.locator('canvas').boundingBox())!;
-  const middle = (WIDTH / 4 + 0.5) / WIDTH;
-  await page.mouse.click(box.x + box.width * middle, box.y + box.height * middle);
+  await page.mouse.click(
+    box.x + (box.width * (column + 0.5)) / WIDTH,
+    box.y + (box.height * (row + 0.5)) / HEIGHT,
+  );
   await expect(fact('Scale')).toHaveText('2×');
   await press('Pan right');
-  view = move(move(view, -WIDTH / 4, -HEIGHT / 4, 1), 16, 0);
+  view = move(move(view, column - WIDTH / 2, row - HEIGHT / 2, 1), 16, 0);
   await shows(view);
 
   // 24 bits can't tell points apart past 16,384×
@@ -212,7 +215,9 @@ test.describe('Mandelbrot chip, without its worker', () => {
   test('says so and keeps the still', async ({ page }) => {
     await page.route('**/worker-*.js', (route) => route.abort());
     await page.goto('/projects/mandelbrot');
-    await expect(page.getByText('The explorer couldn’t start')).toBeVisible();
+    await expect(
+      page.getByText('Only a still image is available. Reload the page to try the explorer again.'),
+    ).toBeVisible();
     await expect(page.getByRole('img', { name: /Mandelbrot set/ })).toBeVisible();
     await expect(page.getByRole('button', { name: '32 bits' })).toHaveCount(0);
   });

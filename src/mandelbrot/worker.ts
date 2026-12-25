@@ -19,7 +19,8 @@ let drawing = false;
 const pause = () => new Promise((resolve) => setTimeout(resolve));
 
 /** Coarse to fine over whatever was there, as the chip does it. Stops when a newer view comes in, but
-    like the chip, not before the first pass is complete, so there's always something to see */
+    like the chip, not before the first pass is complete. Until then the picture still has parts of
+    the last one in it, so it isn't sent */
 const draw = async (view: View) => {
   let clocks = 0;
   let turn = performance.now();
@@ -30,7 +31,7 @@ const draw = async (view: View) => {
     for (let row = 0; row < HEIGHT; row += size) {
       clocks += drawRow(picture, view, size, row);
       if (performance.now() - turn < TURN) continue;
-      report(false);
+      if (size !== PASSES[0]) report(false);
       // oxlint-disable-next-line no-await-in-loop -- lets a newer view in
       await pause();
       if (wanted !== view && size !== PASSES[0]) return;

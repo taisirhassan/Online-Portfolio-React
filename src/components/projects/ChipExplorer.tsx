@@ -137,12 +137,15 @@ const ChipExplorer = () => {
       return same(to, v) ? v : to;
     });
 
+  // Clicks come in whole pixels, which can be a point off. Letting go of the pointer is exact
+  const released = useRef<{ clientX: number; clientY: number } | null>(null);
   const zoomTo = (event: MouseEvent<HTMLButtonElement>) => {
     // Pressed with a key, so there's no point to go to
     if (!event.detail) return go((v) => move(v, 0, 0, 1));
+    const { clientX, clientY } = released.current ?? event;
     const box = event.currentTarget.getBoundingClientRect();
-    const right = pointAt((event.clientX - box.left) / box.width, WIDTH);
-    const down = pointAt((event.clientY - box.top) / box.height, HEIGHT);
+    const right = pointAt((clientX - box.left) / box.width, WIDTH);
+    const down = pointAt((clientY - box.top) / box.height, HEIGHT);
     go((v) => move(v, right, down, 1));
   };
 
@@ -162,6 +165,12 @@ const ChipExplorer = () => {
       <button
         type="button"
         disabled={failed}
+        onPointerDown={() => {
+          released.current = null;
+        }}
+        onPointerUp={({ clientX, clientY }) => {
+          released.current = { clientX, clientY };
+        }}
         onClick={zoomTo}
         className={cn(
           'relative block aspect-4/3 w-full bg-black -outline-offset-4 focus-visible:outline-white',
@@ -187,7 +196,9 @@ const ChipExplorer = () => {
       </button>
 
       {failed ? (
-        <p className="p-4 sm:p-5">The explorer couldn’t start. Reload the page to try again.</p>
+        <p className="p-4 sm:p-5">
+          Only a still image is available. Reload the page to try the explorer again.
+        </p>
       ) : (
         <div className="p-4 sm:p-5">
           <div role="group" aria-label="Chip controls" className="flex flex-wrap gap-2">

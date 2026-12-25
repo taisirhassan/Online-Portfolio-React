@@ -45,6 +45,13 @@ test('objects in the line-up come to life under the pointer, and can be dragged'
   await page.mouse.up();
   await expect(page).toHaveURL('/');
 
+  // Nor does one straight up, let go of outside. Then Enter still works
+  await vault.hover();
+  await page.mouse.down();
+  await page.mouse.move(x + width / 2, y - 200, { steps: 8 });
+  await page.mouse.up();
+  await expect(page).toHaveURL('/');
+
   // One viewer serves the whole row, and a plain click still follows the link
   const rocket = lineup.getByRole('link', { name: 'Waterloo Rocketry' });
   await rocket.hover();
@@ -53,6 +60,46 @@ test('objects in the line-up come to life under the pointer, and can be dragged'
   await expect(vault.locator('img')).not.toHaveCSS('opacity', '0');
   await rocket.click();
   await expect(page).toHaveURL('/#rocketry');
+});
+
+test('a live object gives way to its still when the window gets too narrow', async ({ page }) => {
+  await page.goto('/');
+  await ready(page);
+  const vault = page.getByRole('list', { name: 'What I’ve worked on' }).getByRole('link', {
+    name: 'BitGo',
+  });
+  await vault.focus();
+  await expect(vault).toHaveCSS('cursor', 'grab', { timeout: 25_000 });
+  await page.setViewportSize({ width: 500, height: 900 });
+  await expect(page.locator('#top canvas')).toHaveCount(0);
+  await expect(vault.locator('img')).toHaveCSS('opacity', '1');
+});
+
+test.describe('without a graphics card', () => {
+  test.use({ expected: /context lost|WEBGL_lose_context/i });
+  test('losing it while a model loads leaves the still', async ({ page }) => {
+    const held = Promise.withResolvers<void>();
+    await page.route('**/models/vault.glb', async (route) => {
+      await held.promise;
+      await route.continue();
+    });
+    await page.goto('/');
+    await ready(page);
+    const vault = page.getByRole('list', { name: 'What I’ve worked on' }).getByRole('link', {
+      name: 'BitGo',
+    });
+    await vault.hover();
+    const canvas = page.locator('#top canvas');
+    await expect(canvas).toHaveCount(1, { timeout: 25_000 });
+    await canvas.evaluate((el: HTMLCanvasElement) =>
+      el.getContext('webgl2')!.getExtension('WEBGL_lose_context')!.loseContext(),
+    );
+    await expect(canvas).toHaveCount(0);
+    const loaded = page.waitForResponse('**/models/vault.glb');
+    held.resolve();
+    await loaded;
+    await expect(vault.locator('img')).toHaveCSS('opacity', '1');
+  });
 });
 
 test('models survive the window being resized', async ({ page }) => {
@@ -99,6 +146,29 @@ test.describe('on a phone', () => {
     await page.locator('#telesat').getByRole('button').tap();
     await expect(page.locator('#telesat canvas')).toBeVisible();
     await expect(canvases).toHaveCount(1);
+  });
+});
+
+test.describe('with a finger', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  test('a tap that slips a little still follows the link', async ({ page }) => {
+    await page.goto('/');
+    await ready(page);
+    const vault = page.getByRole('list', { name: 'What I’ve worked on' }).getByRole('link', {
+      name: 'BitGo',
+    });
+    await vault.scrollIntoViewIfNeeded();
+    const { x, y, width, height } = (await vault.boundingBox())!;
+    const at = { x: x + width / 2, y: y + height / 2 };
+    const touch = await page.context().newCDPSession(page);
+    const send = (
+      type: 'touchStart' | 'touchMove' | 'touchEnd',
+      touchPoints: { x: number; y: number }[],
+    ) => touch.send('Input.dispatchTouchEvent', { type, touchPoints });
+    await send('touchStart', [at]);
+    await send('touchMove', [{ x: at.x + 7, y: at.y }]);
+    await send('touchEnd', []);
+    await expect(page).toHaveURL('/#bitgo');
   });
 });
 
