@@ -59,8 +59,11 @@ export const useDragToTurn = ({ on, touch = true, turnBy }: DragToTurnOptions) =
   };
 
   const skipAfterDrag = (e: MouseEvent) => {
-    // Pressing Enter clicks too, without a pointer. And a click during the drag is another pointer's
-    if (!drag.current?.far || e.detail === 0 || isHeld()) return;
+    // Pressing Enter clicks too, without a pointer
+    if (!drag.current?.far || e.detail === 0) return;
+    // So can another pointer. Older browsers don't say which one it was
+    const { nativeEvent } = e;
+    if ('pointerId' in nativeEvent && nativeEvent.pointerId !== drag.current.pointer) return;
     e.preventDefault();
     e.stopPropagation();
   };

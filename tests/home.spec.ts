@@ -124,6 +124,33 @@ test('a tap during a drag still follows its link', async ({ page }) => {
   await page.mouse.up();
 });
 
+test('a tap that outlasts a drag still follows its link', async ({ page }) => {
+  const at = await wake(page);
+  const { x, y, width, height } = (await lineupLink(page, 'Microsoft').boundingBox())!;
+  const touch = await finger(page);
+  await page.mouse.down();
+  await page.mouse.move(at.x + 40, at.y, { steps: 4 });
+  await touch('touchStart', [{ x: x + width / 2, y: y + height / 2 }]);
+  await page.mouse.move(at.x, at.y, { steps: 4 });
+  await page.mouse.up();
+  await page.waitForTimeout(300);
+  await expect(page).toHaveURL('/');
+  await touch('touchEnd');
+  await expect(page).toHaveURL('/#microsoft');
+});
+
+test('a drag does not follow its link with another mouse button down', async ({ page }) => {
+  const at = await wake(page);
+  await page.mouse.down();
+  await page.mouse.move(at.x + 40, at.y, { steps: 4 });
+  await page.mouse.down({ button: 'middle' });
+  await page.mouse.move(at.x, at.y, { steps: 4 });
+  await page.mouse.up();
+  await page.waitForTimeout(300);
+  await expect(page).toHaveURL('/');
+  await page.mouse.up({ button: 'middle' });
+});
+
 test('a click after a drag follows its link where the browser captures pointers itself', async ({
   page,
 }) => {
