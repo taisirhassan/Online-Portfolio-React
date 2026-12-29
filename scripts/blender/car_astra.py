@@ -110,8 +110,7 @@ class Half:
             x, a, b = spline(controls, t)
             rows.append([fn(x, h, d) for h in steps(a, b, 4)])
         ids = self.sheet(rows, m, flip)
-        # Return around the perimeter into the parent panel. Preserve the face normals at the fine
-        # parting edge with a separate flat-shaded side.
+        # Close the gap to the panel underneath with sides that have edge points of their own
         if m not in (self.paint.glass, self.paint.amber) and d >= 3:
             edge = (
                 [r[0] for r in ids] + ids[-1][1:] + [r[-1] for r in ids[-2::-1]] + ids[0][-2:0:-1]

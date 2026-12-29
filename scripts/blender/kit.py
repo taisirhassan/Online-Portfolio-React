@@ -75,7 +75,8 @@ def ease(t):
 
 
 def spline(points, t, mirror=False):
-    """Cubic B-spline with a reflecting boundary on the centreline."""
+    """Cubic B-spline through control points. With `mirror`, it carries on into its reflection across
+    the centreline at the start."""
     i = min(len(points) - 2, max(0, int(t)))
     t -= i
     b, c = points[i : i + 2]

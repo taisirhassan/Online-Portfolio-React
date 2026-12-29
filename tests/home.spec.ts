@@ -1,5 +1,16 @@
+import type { Page } from '@playwright/test';
+
 import { PAGES } from '../src/pages.ts';
 import { expect, ready, test } from './test.ts';
+
+/** Touches the page the way a finger would, next to whatever the mouse is doing */
+const finger = async (page: Page) => {
+  const session = await page.context().newCDPSession(page);
+  return (
+    type: 'touchStart' | 'touchMove' | 'touchEnd' | 'touchCancel',
+    touchPoints: { x: number; y: number }[] = [],
+  ) => session.send('Input.dispatchTouchEvent', { type, touchPoints });
+};
 
 test('the model beside the roles follows along', async ({ page }) => {
   await page.goto('/');
@@ -62,7 +73,8 @@ test('objects in the line-up come to life under the pointer, and can be dragged'
   await expect(page).toHaveURL('/#rocketry');
 });
 
-test('a finger that slips on a live object still taps its link', async ({ page }) => {
+/** Brings the vault to life with the mouse, and returns the middle of it */
+const wake = async (page: Page) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
   await ready(page);
@@ -71,13 +83,55 @@ test('a finger that slips on a live object still taps its link', async ({ page }
   });
   await vault.hover();
   await expect(vault).toHaveCSS('cursor', 'grab', { timeout: 25_000 });
-  // Further than a mouse may go before it's a drag
-  const finger = { pointerType: 'touch', pointerId: 7, isPrimary: true, button: 0 };
-  await vault.dispatchEvent('pointerdown', { ...finger, clientX: 700, clientY: 600 });
-  await vault.dispatchEvent('pointermove', { ...finger, clientX: 760, clientY: 600 });
-  await vault.dispatchEvent('pointerup', { ...finger, clientX: 760, clientY: 600 });
-  await vault.click();
+  const { x, y, width, height } = (await vault.boundingBox())!;
+  return { x: x + width / 2, y: y + height / 2 };
+};
+
+test('a finger that slips on a live object still follows its link', async ({ page }) => {
+  const at = await wake(page);
+  const touch = await finger(page);
+  await touch('touchStart', [at]);
+  await touch('touchMove', [{ x: at.x + 7, y: at.y }]);
+  await touch('touchEnd');
   await expect(page).toHaveURL('/#bitgo');
+});
+
+test('a stray touch does not make a drag follow its link', async ({ page }) => {
+  const at = await wake(page);
+  const touch = await finger(page);
+  await page.mouse.down();
+  await page.mouse.move(at.x + 40, at.y, { steps: 4 });
+  await touch('touchStart', [at]);
+  await touch('touchCancel');
+  await page.mouse.move(at.x, at.y, { steps: 4 });
+  await page.mouse.up();
+  // Time for a click to have gone somewhere
+  await page.waitForTimeout(300);
+  await expect(page).toHaveURL('/');
+});
+
+test('a stray touch does not interrupt turning a model with the mouse', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/#microsoft');
+  await ready(page);
+  const stage = page.locator('#work .sticky');
+  await expect(stage.getByRole('button', { name: 'Turn the model left' })).toBeVisible({
+    timeout: 25_000,
+  });
+  const canvas = stage.locator('canvas');
+  const { x, y, width, height } = (await canvas.boundingBox())!;
+  const at = { x: x + width / 2, y: y + height / 2 };
+  const touch = await finger(page);
+  await page.mouse.move(at.x, at.y);
+  await page.mouse.down();
+  await page.mouse.move(at.x + 40, at.y, { steps: 4 });
+  await touch('touchStart', [at]);
+  await touch('touchCancel');
+  await page.waitForTimeout(300);
+  const before = await canvas.screenshot();
+  await page.mouse.move(at.x + 160, at.y, { steps: 4 });
+  await expect.poll(async () => (await canvas.screenshot()).equals(before)).toBe(false);
+  await page.mouse.up();
 });
 
 test('a live object gives way to its still when the window gets too narrow', async ({ page }) => {
@@ -178,14 +232,10 @@ test.describe('with a finger', () => {
     await vault.scrollIntoViewIfNeeded();
     const { x, y, width, height } = (await vault.boundingBox())!;
     const at = { x: x + width / 2, y: y + height / 2 };
-    const touch = await page.context().newCDPSession(page);
-    const send = (
-      type: 'touchStart' | 'touchMove' | 'touchEnd',
-      touchPoints: { x: number; y: number }[],
-    ) => touch.send('Input.dispatchTouchEvent', { type, touchPoints });
-    await send('touchStart', [at]);
-    await send('touchMove', [{ x: at.x + 7, y: at.y }]);
-    await send('touchEnd', []);
+    const touch = await finger(page);
+    await touch('touchStart', [at]);
+    await touch('touchMove', [{ x: at.x + 7, y: at.y }]);
+    await touch('touchEnd');
     await expect(page).toHaveURL('/#bitgo');
   });
 });

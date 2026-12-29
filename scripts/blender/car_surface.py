@@ -218,7 +218,7 @@ TAIL = [
     (0, 288),
     (-44, 229),
 ]
-# The sides, with the height as a share of the shoulder's
+# The sides, with the height as a share of the way up from the sill, at 145, to the shoulder
 SIDES = [
     (0, 1),
     (9, 0.962),
