@@ -17,24 +17,27 @@ interface DragToTurnOptions {
 /** Turns a model by dragging sideways on the element that gets the handlers. For one that's a link
     too, `skipAfterDrag` keeps letting go of it from following the link */
 export const useDragToTurn = ({ on, touch = true, turnBy }: DragToTurnOptions) => {
-  // Which pointer went down and where, where it was last, and whether it has gone far enough to be a
-  // drag. Kept after it's let go, for the click that follows
+  // Which pointer went down, on what and where, where it was last, and whether it has gone far enough
+  // to be a drag. Kept after it's let go, for the click that follows
   const drag = useRef<{
+    element: Element;
     pointer: number;
     from: [number, number];
     x: number;
     far: boolean;
   } | null>(null);
 
-  const isDragging = (e: PointerEvent) =>
-    drag.current !== null && e.currentTarget.hasPointerCapture(drag.current.pointer);
+  // Several elements can share the handlers, so this asks the one the drag started on
+  const isHeld = () => drag.current?.element.hasPointerCapture(drag.current.pointer) ?? false;
 
   const onPointerDown = (e: PointerEvent) => {
-    // Another finger, say, while the first pointer is still down
-    if (isDragging(e)) return;
+    // Another finger, say, while the first pointer is still down. The same pointer going down again is
+    // a new drag, even if the browser has captured it already
+    if (isHeld() && drag.current?.pointer !== e.pointerId) return;
     drag.current = null;
     if (!on || e.button !== 0 || (!touch && e.pointerType === 'touch')) return;
     drag.current = {
+      element: e.currentTarget,
       pointer: e.pointerId,
       from: [e.clientX, e.clientY],
       x: e.clientX,
@@ -44,7 +47,7 @@ export const useDragToTurn = ({ on, touch = true, turnBy }: DragToTurnOptions) =
   };
 
   const onPointerMove = (e: PointerEvent) => {
-    if (drag.current?.pointer !== e.pointerId || !isDragging(e)) return;
+    if (drag.current?.pointer !== e.pointerId || !isHeld()) return;
     const { from, x, far } = drag.current;
     const distance = Math.hypot(e.clientX - from[0], e.clientY - from[1]);
     drag.current = { ...drag.current, x: e.clientX, far: far || distance > SLOP };
@@ -56,8 +59,8 @@ export const useDragToTurn = ({ on, touch = true, turnBy }: DragToTurnOptions) =
   };
 
   const skipAfterDrag = (e: MouseEvent) => {
-    // Pressing Enter clicks too, without a pointer
-    if (!drag.current?.far || e.detail === 0) return;
+    // Pressing Enter clicks too, without a pointer. And a click during the drag is another pointer's
+    if (!drag.current?.far || e.detail === 0 || isHeld()) return;
     e.preventDefault();
     e.stopPropagation();
   };

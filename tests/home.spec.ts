@@ -73,14 +73,15 @@ test('objects in the line-up come to life under the pointer, and can be dragged'
   await expect(page).toHaveURL('/#rocketry');
 });
 
+const lineupLink = (page: Page, name: string) =>
+  page.getByRole('list', { name: 'What I’ve worked on' }).getByRole('link', { name });
+
 /** Brings the vault to life with the mouse, and returns the middle of it */
 const wake = async (page: Page) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
   await ready(page);
-  const vault = page.getByRole('list', { name: 'What I’ve worked on' }).getByRole('link', {
-    name: 'BitGo',
-  });
+  const vault = lineupLink(page, 'BitGo');
   await vault.hover();
   await expect(vault).toHaveCSS('cursor', 'grab', { timeout: 25_000 });
   const { x, y, width, height } = (await vault.boundingBox())!;
@@ -96,18 +97,56 @@ test('a finger that slips on a live object still follows its link', async ({ pag
   await expect(page).toHaveURL('/#bitgo');
 });
 
-test('a stray touch does not make a drag follow its link', async ({ page }) => {
+for (const name of ['BitGo', 'Microsoft'])
+  test(`a stray touch on ${name} does not make a drag follow its link`, async ({ page }) => {
+    const at = await wake(page);
+    const { x, y, width, height } = (await lineupLink(page, name).boundingBox())!;
+    const touch = await finger(page);
+    await page.mouse.down();
+    await page.mouse.move(at.x + 40, at.y, { steps: 4 });
+    await touch('touchStart', [{ x: x + width / 2, y: y + height / 2 }]);
+    await touch('touchCancel');
+    await page.mouse.move(at.x, at.y, { steps: 4 });
+    await page.mouse.up();
+    // Time for a click to have gone somewhere
+    await page.waitForTimeout(300);
+    await expect(page).toHaveURL('/');
+  });
+
+test('a tap during a drag still follows its link', async ({ page }) => {
   const at = await wake(page);
   const touch = await finger(page);
   await page.mouse.down();
   await page.mouse.move(at.x + 40, at.y, { steps: 4 });
   await touch('touchStart', [at]);
-  await touch('touchCancel');
+  await touch('touchEnd');
+  await expect(page).toHaveURL('/#bitgo');
+  await page.mouse.up();
+});
+
+test('a click after a drag follows its link where the browser captures pointers itself', async ({
+  page,
+}) => {
+  const at = await wake(page);
+  // What browsers may do for a pen
+  await page.evaluate(() =>
+    document.addEventListener(
+      'pointerdown',
+      ({ target, pointerId }) => {
+        if (target instanceof Element) target.closest('a')?.setPointerCapture(pointerId);
+      },
+      true,
+    ),
+  );
+  await page.mouse.down();
+  await page.mouse.move(at.x + 40, at.y, { steps: 4 });
   await page.mouse.move(at.x, at.y, { steps: 4 });
   await page.mouse.up();
-  // Time for a click to have gone somewhere
   await page.waitForTimeout(300);
   await expect(page).toHaveURL('/');
+  await page.mouse.down();
+  await page.mouse.up();
+  await expect(page).toHaveURL('/#bitgo');
 });
 
 test('a stray touch does not interrupt turning a model with the mouse', async ({ page }) => {
