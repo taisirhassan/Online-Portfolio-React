@@ -62,6 +62,24 @@ test('objects in the line-up come to life under the pointer, and can be dragged'
   await expect(page).toHaveURL('/#rocketry');
 });
 
+test('a finger that slips on a live object still taps its link', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  await ready(page);
+  const vault = page.getByRole('list', { name: 'What I’ve worked on' }).getByRole('link', {
+    name: 'BitGo',
+  });
+  await vault.hover();
+  await expect(vault).toHaveCSS('cursor', 'grab', { timeout: 25_000 });
+  // Further than a mouse may go before it's a drag
+  const finger = { pointerType: 'touch', pointerId: 7, isPrimary: true, button: 0 };
+  await vault.dispatchEvent('pointerdown', { ...finger, clientX: 700, clientY: 600 });
+  await vault.dispatchEvent('pointermove', { ...finger, clientX: 760, clientY: 600 });
+  await vault.dispatchEvent('pointerup', { ...finger, clientX: 760, clientY: 600 });
+  await vault.click();
+  await expect(page).toHaveURL('/#bitgo');
+});
+
 test('a live object gives way to its still when the window gets too narrow', async ({ page }) => {
   await page.goto('/');
   await ready(page);

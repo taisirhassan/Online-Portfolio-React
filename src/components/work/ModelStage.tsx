@@ -1,10 +1,11 @@
 import { RotateCcw, RotateCw } from 'lucide-react';
-import { lazy, Suspense, useEffect, useRef, useState, type PointerEvent } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { cn } from 'tailwind-variants';
 
 import Render from '#/components/Render.tsx';
 import { button } from '#/components/ui/button.ts';
 import type { ModelName, Shot } from '#/data/experiences.ts';
+import { useDragToTurn } from '#/hooks/useDragToTurn.ts';
 import { useMediaQuery } from '#/hooks/useMediaQuery.ts';
 
 import ViewerBoundary from './ViewerBoundary.tsx';
@@ -77,17 +78,7 @@ const ModelStage = ({ shots, on, onStart, next, sizes, className }: ModelStagePr
     }
   };
 
-  const dragX = useRef(0);
-  const startDrag = (e: PointerEvent<HTMLDivElement>) => {
-    if (!live || e.button !== 0) return;
-    e.currentTarget.setPointerCapture(e.pointerId);
-    dragX.current = e.clientX;
-  };
-  const drag = (e: PointerEvent<HTMLDivElement>) => {
-    if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
-    turnBy((e.clientX - dragX.current) * 0.01);
-    dragX.current = e.clientX;
-  };
+  const { handlers } = useDragToTurn({ on: live, turnBy });
 
   // A stage that waits to be asked has to show its buttons from the start
   const hidden = !live && !onStart;
@@ -98,8 +89,7 @@ const ModelStage = ({ shots, on, onStart, next, sizes, className }: ModelStagePr
         ref={stage}
         role="img"
         aria-label={alt}
-        onPointerDown={startDrag}
-        onPointerMove={drag}
+        {...handlers}
         className={cn(
           'relative mx-auto aspect-square w-full max-w-[88dvh] touch-pan-y select-none',
           live && 'cursor-grab active:cursor-grabbing',

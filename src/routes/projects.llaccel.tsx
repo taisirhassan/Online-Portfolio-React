@@ -2,7 +2,7 @@ import { createFileRoute } from '@tanstack/react-router';
 
 import Bars from '#/components/case-study/Bars.tsx';
 import CaseStudy, { Part } from '#/components/case-study/CaseStudy.tsx';
-import ChipDiagram from '#/components/projects/ChipDiagram.tsx';
+import ChipDiagram from '#/components/case-study/ChipDiagram.tsx';
 import EngineTimeline from '#/components/projects/EngineTimeline.tsx';
 import ModelStage from '#/components/work/ModelStage.tsx';
 import type { Shot } from '#/data/experiences.ts';

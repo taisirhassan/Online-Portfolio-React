@@ -27,7 +27,7 @@ The car starts out as a WebP image. [Python scripts in Blender](scripts/blender/
 - At UW ASIC, our team of more than 30 students is designing a [cryptography chip](https://taisirhassan.netlify.app/projects/crypto). Scroll to peel back the wiring one layer at a time. Each image comes from our chip’s layout file (GDS).
 - Zoom into the [Mandelbrot set](https://taisirhassan.netlify.app/projects/mandelbrot). A [Web Worker](src/mandelbrot/worker.ts) repeats the fixed-point arithmetic of a chip I designed with a partner. A [test](tests/projects.spec.ts) checks all 19 frames from the chip simulation against the browser math, pixel for pixel.
 - The [llaccel timeline](https://taisirhassan.netlify.app/projects/llaccel) replays [logs from two hardware simulations](src/data/llaccel.ts) in Verilator. Watch how much sooner the chip finishes a token when it loads data while computing.
-- Four of us built [PiHive](https://taisirhassan.netlify.app/projects/pihive) with eight Raspberry Pis. Unplug one in the [demo](src/components/projects/Failover.tsx) and the cluster’s failover rules determine which boards keep working.
+- Four of us built [PiHive](https://taisirhassan.netlify.app/projects/pihive) with eight Raspberry Pis. Unplug one in the [demo](src/components/case-study/Failover.tsx) and the cluster’s failover rules determine which boards keep working.
 
 ## How the site works
 

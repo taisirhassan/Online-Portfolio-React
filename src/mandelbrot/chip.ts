@@ -16,6 +16,9 @@ export interface View {
   zoom: number;
 }
 
+export const sameView = (a: View, b: View) =>
+  a.fraction === b.fraction && a.x === b.x && a.y === b.y && a.zoom === b.zoom;
+
 /** At this zoom, neighbouring points are a single step apart */
 export const maxZoom = (fraction: Format) => fraction - 7;
 

@@ -2,7 +2,7 @@ import { createFileRoute } from '@tanstack/react-router';
 
 import Bars from '#/components/case-study/Bars.tsx';
 import CaseStudy, { Part } from '#/components/case-study/CaseStudy.tsx';
-import Failover from '#/components/projects/Failover.tsx';
+import Failover from '#/components/case-study/Failover.tsx';
 
 const alt =
   'PiHive’s chat dashboard compares the Pis with OpenAI, Gemini and Snowflake. The Pis handled 31.7% of answers at 23.1 tokens per second.';

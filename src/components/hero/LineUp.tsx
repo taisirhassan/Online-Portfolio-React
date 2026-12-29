@@ -1,19 +1,11 @@
-import {
-  lazy,
-  Suspense,
-  useEffect,
-  useRef,
-  useState,
-  type ComponentProps,
-  type MouseEvent,
-  type PointerEvent,
-} from 'react';
+import { lazy, Suspense, useEffect, useState, type ComponentProps } from 'react';
 import { cn } from 'tailwind-variants';
 
 import Render from '#/components/Render.tsx';
 import SectionLink from '#/components/SectionLink.tsx';
 import ViewerBoundary from '#/components/work/ViewerBoundary.tsx';
 import type { ModelName } from '#/data/experiences.ts';
+import { useDragToTurn } from '#/hooks/useDragToTurn.ts';
 import { useMediaQuery } from '#/hooks/useMediaQuery.ts';
 
 const ModelViewer = lazy(() => import('#/components/work/ModelViewer.tsx'));
@@ -49,10 +41,6 @@ const middle = (model: ModelName) => {
 
 /** How long the pointer has to stay on an object before it comes to life, in ms */
 const DWELL = 120;
-/** How much larger the object being pointed at gets */
-const GROW = 1.07;
-/** Moving the pointer further than this, in pixels, turns the object instead of following its link */
-const SLOP = 4;
 
 interface LineUpProps {
   /** The object being pointed at, here or in the text above */
@@ -84,34 +72,17 @@ const LineUp = ({ active, point }: LineUpProps) => {
 
   const live = canTurn && active !== null && visit?.model === active && visit.id === ready;
 
-  // Where the mouse went down on a live object, where it was last, and whether it has gone far enough
-  // to be a drag
-  const drag = useRef<{ from: [number, number]; x: number; far: boolean } | null>(null);
-  const startDrag = (e: PointerEvent<HTMLAnchorElement>) => {
-    drag.current = null;
-    if (!live || e.button !== 0 || e.pointerType === 'touch') return;
-    drag.current = { from: [e.clientX, e.clientY], x: e.clientX, far: false };
-    e.currentTarget.setPointerCapture(e.pointerId);
-  };
-  const turn = (e: PointerEvent<HTMLAnchorElement>) => {
-    if (!drag.current || !e.currentTarget.hasPointerCapture(e.pointerId)) return;
-    const { from, x, far } = drag.current;
-    const by = e.clientX - x;
-    const distance = Math.hypot(e.clientX - from[0], e.clientY - from[1]);
-    drag.current = { from, x: e.clientX, far: far || distance > SLOP };
-    setVisit((last) => last && { ...last, angle: last.angle + by * 0.01 });
-  };
-  const skipAfterDrag = (e: MouseEvent) => {
-    // Pressing Enter clicks too, without a pointer
-    if (!drag.current?.far || e.detail === 0) return;
-    e.preventDefault();
-    e.stopPropagation();
-  };
+  const { handlers, skipAfterDrag } = useDragToTurn({
+    on: live,
+    touch: false,
+    turnBy: (radians) => setVisit((last) => last && { ...last, angle: last.angle + radians }),
+  });
 
   return (
     <div className="@container mx-auto max-w-[1480px] px-gutter">
-      {/* --unit is the width of one square still */}
-      <div className="relative [--unit:calc(100cqw/2.14)] sm:[--unit:calc(100cqw/3.98)]">
+      {/* --unit is the width of one square still, and --grow how much larger the one being pointed at
+          gets */}
+      <div className="relative [--grow:1.07] [--unit:calc(100cqw/2.14)] sm:[--unit:calc(100cqw/3.98)]">
         <ul
           aria-label="What I’ve worked on"
           className="flex flex-wrap justify-center sm:flex-nowrap"
@@ -126,11 +97,7 @@ const LineUp = ({ active, point }: LineUpProps) => {
               <SectionLink
                 to={target}
                 {...point(model)}
-                onPointerDown={startDrag}
-                onPointerMove={turn}
-                onPointerCancel={() => {
-                  drag.current = null;
-                }}
+                {...handlers}
                 draggable={false}
                 className={cn(
                   'absolute inset-x-0 bottom-0 flex animate-set-down items-end justify-center select-none',
@@ -148,7 +115,7 @@ const LineUp = ({ active, point }: LineUpProps) => {
                   className={cn(
                     'pointer-events-none absolute bottom-4 left-1/2 w-(--unit) max-w-none origin-[50%_82%] -translate-x-1/2 transition-[opacity,scale] duration-500 ease-out-expo',
                     active && active !== model && 'opacity-30',
-                    active === model && 'scale-[1.07]',
+                    active === model && 'scale-(--grow)',
                     active === model && live && 'opacity-0',
                   )}
                 />
@@ -174,9 +141,9 @@ const LineUp = ({ active, point }: LineUpProps) => {
               !live && 'opacity-0',
             )}
             style={{
-              width: `calc(var(--unit) * ${GROW})`,
+              width: 'calc(var(--unit) * var(--grow))',
               left: `calc(50% + var(--unit) * ${middle(visit.model)})`,
-              bottom: `calc(1rem - var(--unit) * ${(GROW - 1) * 0.18})`,
+              bottom: 'calc(1rem - var(--unit) * (var(--grow) - 1) * 0.18)',
             }}
           >
             <ViewerBoundary model={visit.model} onFail={() => setReady(null)}>

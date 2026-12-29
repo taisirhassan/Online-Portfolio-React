@@ -2,7 +2,7 @@ import { createFileRoute } from '@tanstack/react-router';
 
 import Bars from '#/components/case-study/Bars.tsx';
 import CaseStudy, { Part } from '#/components/case-study/CaseStudy.tsx';
-import ChipLayers from '#/components/projects/ChipLayers.tsx';
+import ChipLayers from '#/components/case-study/ChipLayers.tsx';
 
 // The patch below is 46 by 32 µm around (327, 105) on a die of 682.64 by 225.76 µm, from the bottom left
 const patch = {

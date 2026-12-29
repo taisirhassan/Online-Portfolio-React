@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router';
 
 import CaseStudy, { Part } from '#/components/case-study/CaseStudy.tsx';
-import ChipExplorer from '#/components/projects/ChipExplorer.tsx';
+import ChipExplorer from '#/components/case-study/ChipExplorer.tsx';
 import { HEIGHT, PASSES, WIDTH } from '#/mandelbrot/chip.ts';
 
 /** One iteration, in clocks */
