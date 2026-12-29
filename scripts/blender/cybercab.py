@@ -6,39 +6,11 @@ from math import cos, hypot, pi, radians, sin
 
 import bmesh
 import bpy
-from kit import TAU, box, joint, mat, prism, rounded_rect
+from kit import TAU, box, ease, joint, mat, mix, prism, rounded_rect, spline, steps
 from mathutils import Matrix
 from mathutils import Vector as V
 
 SCALE = 2.2 / 4250
-
-
-def steps(a, b, n):
-    return [a + (b - a) * i / n for i in range(n + 1)]
-
-
-def mix(a, b, t):
-    return a + (b - a) * t
-
-
-def ease(t):
-    t = max(0, min(1, t))
-    return t * t * (3 - 2 * t)
-
-
-def spline(points, t, mirror=False):
-    """Cubic B-spline with a reflecting boundary on the centreline."""
-    i = min(len(points) - 2, max(0, int(t)))
-    t -= i
-    b, c = points[i : i + 2]
-    a = points[i - 1] if i else V((c.x, -c.y, c.z)) if mirror else b * 2 - c
-    d = points[i + 2] if i + 2 < len(points) else c * 2 - b
-    return (
-        a * (1 - t) ** 3
-        + b * (4 - 6 * t * t + 3 * t**3)
-        + c * (1 + 3 * t + 3 * t * t - 3 * t**3)
-        + d * t**3
-    ) / 6
 
 
 class Skin:
