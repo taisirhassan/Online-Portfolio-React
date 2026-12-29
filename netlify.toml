@@ -1,61 +1,74 @@
 [build]
-  publish = "build"
-  command = "npm ci && npm run build"
+publish = "build"
+# Node comes from .node-version. pnpm 12 is fetched through npm here instead of Netlify's
+# Corepack-managed pnpm, so the version matches local development
+command = "npx -y pnpm@12 install --frozen-lockfile && npx -y pnpm@12 run build"
 
 [build.environment]
-  NODE_VERSION = "20"
-  NPM_FLAGS = "--production=false"
+# Netlify's own install step would use its Corepack pnpm; this turns it into a no-op version print
+PNPM_FLAGS = "--version"
 
-# Enable Netlify Analytics
+# Lighthouse audit report on every deploy
 [[plugins]]
-  package = "@netlify/plugin-lighthouse"
+package = "@netlify/plugin-lighthouse"
 
 [plugins.inputs]
-  output_path = "reports/lighthouse.html"
+output_path = "reports/lighthouse.html"
 
 # Headers for security and performance
 [[headers]]
-  for = "/*"
-  [headers.values]
-    X-Frame-Options = "DENY"
-    X-XSS-Protection = "1; mode=block"
-    X-Content-Type-Options = "nosniff"
-    Referrer-Policy = "strict-origin-when-cross-origin"
-    Permissions-Policy = "camera=(), microphone=(), geolocation=()"
+for = "/*"
+[headers.values]
+# script-src hash = the inline theme script in index.html; recompute it if that script changes.
+# style-src needs 'unsafe-inline' for React's style attributes
+Content-Security-Policy = "default-src 'self'; script-src 'self' 'sha256-VpKbV44goLeQfaheb/aOe+cgCWKeIE6U+jkUxgtSVsw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'"
+X-Frame-Options = "DENY"
+X-Content-Type-Options = "nosniff"
+Referrer-Policy = "strict-origin-when-cross-origin"
+Permissions-Policy = "camera=(), microphone=(), geolocation=()"
+
+# Vite emits content-hashed files under /assets, so they can be cached forever
+[[headers]]
+for = "/assets/*"
+[headers.values]
+Cache-Control = "public, max-age=31536000, immutable"
+
+# Pictures and models keep their names when rebuilt, so browsers revalidate them after a day
+[[headers]]
+for = "/renders/*"
+[headers.values]
+Cache-Control = "public, max-age=86400, stale-while-revalidate=604800"
 
 [[headers]]
-  for = "/static/*"
-  [headers.values]
-    Cache-Control = "public, max-age=31536000, immutable"
+for = "/media/*"
+[headers.values]
+Cache-Control = "public, max-age=86400, stale-while-revalidate=604800"
 
 [[headers]]
-  for = "*.js"
-  [headers.values]
-    Cache-Control = "public, max-age=31536000, immutable"
-
-[[headers]]
-  for = "*.css"
-  [headers.values]
-    Cache-Control = "public, max-age=31536000, immutable"
+for = "/models/*"
+[headers.values]
+Cache-Control = "public, max-age=86400, stale-while-revalidate=604800"
 
 # Redirect rules
 [[redirects]]
-  from = "/cv"
-  to = "/Taisir-Resume.pdf"
-  status = 301
+from = "/cv"
+to = "/Taisir-Hassan-Resume-Software.pdf"
+status = 301
 
 [[redirects]]
-  from = "/resume"
-  to = "/Taisir-Resume.pdf"
-  status = 301
+from = "/resume"
+to = "/Taisir-Hassan-Resume-Software.pdf"
+status = 301
 
-# SPA fallback
 [[redirects]]
-  from = "/*"
-  to = "/index.html"
-  status = 200
+from = "/resume/hardware"
+to = "/Taisir-Hassan-Resume-Hardware.pdf"
+status = 301
 
-# Edge functions for analytics
-[[edge_functions]]
-  function = "analytics"
-  path = "/api/analytics" 
+# Old resume URL, kept so previously shared links still resolve
+[[redirects]]
+from = "/Taisir-Resume.pdf"
+to = "/Taisir-Hassan-Resume-Software.pdf"
+status = 301
+
+# Pages need no rules: the build writes a file for each, and 404.html for everything else

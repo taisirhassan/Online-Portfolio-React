@@ -1,0 +1,9 @@
+# Ships prebuilt binaries; its install script only builds from source as a fallback
+allowBuilds:
+  '@parcel/watcher': false
+
+catalog:
+  vite: npm:@voidzero-dev/vite-plus-core@8.4.4001
+  vite-plus: 1.11.1
+overrides:
+  vite@*: 'catalog:'

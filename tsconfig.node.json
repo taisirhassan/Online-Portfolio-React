@@ -1,0 +1,30 @@
+{
+  // Config and scripts that run directly on Node 26 (which strips the types itself).
+  // Strict mode and the ES2025 target are TypeScript 7 defaults
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.node.tsbuildinfo",
+    // ES only: these files run on Node, so DOM types stay out
+    "lib": ["ES2025"],
+    "types": ["node"],
+    "skipLibCheck": true,
+
+    /* Node's own ESM resolution */
+    "module": "nodenext",
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true,
+    "moduleDetection": "force",
+    "noEmit": true,
+
+    /* Linting */
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noUncheckedIndexedAccess": true,
+    "noUncheckedSideEffectImports": true,
+    "erasableSyntaxOnly": true,
+    "noFallthroughCasesInSwitch": true,
+    "noImplicitReturns": true,
+    "noImplicitOverride": true,
+    "exactOptionalPropertyTypes": true
+  },
+  "include": ["vite.config.ts", "scripts"]
+}
